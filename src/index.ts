@@ -1,0 +1,17 @@
+export const VERSION = '0.1.0'
+
+export {
+  PacketMutatorError,
+  UnsupportedVersionError,
+  PacketNotFoundError,
+  PacketValidationError,
+  HashUnavailableError,
+  StateNotSyncedError,
+  PredictionUnavailableError,
+  ConfirmationTimeoutError,
+  JournalFormatError,
+  RuleValidationError,
+  MutationLimitError,
+} from './util/errors.js'
+
+export type { PacketMutatorErrorOptions } from './util/errors.js'
