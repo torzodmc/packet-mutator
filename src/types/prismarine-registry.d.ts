@@ -8,6 +8,6 @@ declare module 'prismarine-registry' {
     [key: string]: unknown
   }
 
-  function registry(version: string): Registry
-  export = registry
+  const registry: (version: string) => Registry
+  export default registry
 }
