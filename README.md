@@ -183,10 +183,57 @@ queue.enqueue(session.doubleClick(36))
 setInterval(() => queue.checkTimeouts(), 250)
 ```
 
-`plan.mutations(...rules)` records mutation rules on a draft plan. The mutation pipeline that
-applies them (duplicate, delay, reorder, field replacement, stale state IDs, altered
-`changedSlots`/`cursorItem`) is the next milestone; committing or encoding a plan with unapplied
-rules throws `RuleValidationError` rather than silently ignoring them.
+## Packet mutation
+
+`mutate()` runs a pure pipeline — normalize → match → effects → reorder → schedule → revalidate —
+over intents or decoded envelopes. Inputs are never modified; outputs are `ScheduledPacket`s with
+virtual `dueAt` times, and every output is validated (and optionally encoded) before it is returned.
+
+```ts
+import { builtinMutations, mutate } from 'packet-mutator'
+
+const result = mutate(plan.intents, [
+  builtinMutations.duplicate({ count: 2, spacingMs: 50 }),      // 2 packets total
+  builtinMutations.setStateId((packet) => packet.params.stateId - 1), // stale state id
+  builtinMutations.setChangedSlots((slots) => slots.filter((s) => s.location !== 37)),
+  builtinMutations.setCursorItem(null),                          // version-correct empty cursor
+], { profile, session: session.state })
+
+for (const scheduled of result.packets) {
+  adapter.schedule(scheduled.dueAt, () => adapter.send(scheduled.packet))
+}
+```
+
+Effects: `drop`, `forward`, `duplicate`, `delay`, `reorder`, `set`, `delete`, `merge`,
+`replace`/`replacePacket`, `setStateId`, `setChangedSlots`, `setCursorItem`, and `tap`. Paths
+starting with `/` are JSON Pointers against the packet (`/params/stateId`); bare paths are relative
+to `params` (`changedSlots/0/item`). `plan.mutations(...rules)` applies the same pipeline to a
+plan's intents and returns a new draft — a fully dropped plan becomes a no-op.
+
+Safety limits are enforced (`maxDuplicate` 16, `maxDelayMs` 30s, `maxQueue` 1024, `maxRules` 256,
+`maxPacketSize` 2 MiB). Invalid output throws by default; `onError: 'drop'` drops with a finding and
+`'forward-original'` emits the untouched input. `allowInvalid: true` is the diagnostic escape hatch.
+`reorder(packets, from, to)` and the bounded `ReorderBuffer` cover batch and streaming reordering.
+
+### Rule files and the proxy rule engine
+
+```ts
+import { createRuleEngine, loadRules } from 'packet-mutator'
+
+const file = loadRules(json) // Appendix E schema, schemas/proxy-rules.schema.json
+const engine = createRuleEngine({ profile, rules: file.rules })
+
+const result = engine.process(envelope, { session: session.state, now: 0 })
+// result.packets: ScheduledPacket[] · result.findings · result.trace
+engine.stats() // processed / matched / emitted / dropped / invalid / errors
+engine.reset()
+```
+
+Matchers support name, direction, window/slot/mode/button, action ids, state-id ranges
+(`{ lt, lte, gt, gte, neq }`), semver-like `versionRange` (`>=1.17.1 <1.21`, `1.8.x`), and JS-only
+`custom` predicates. Rules run in order, `stop: true` short-circuits, `enabled: false` skips.
+Clientbound packets pass through untouched unless `allowClientbound: true`. `mode: 'dry-run'`
+returns the plan without updating stats.
 
 ## Target quick start
 

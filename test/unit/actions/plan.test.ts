@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   PacketNotFoundError,
   PacketValidationError,
-  RuleValidationError,
   StateNotSyncedError,
   createCodec,
   createProfile,
@@ -457,18 +456,39 @@ describe('raw plans', () => {
 })
 
 describe('plan mutation rules', () => {
-  it('records rules on a new draft and refuses to commit or encode them unapplied', () => {
+  it('applies rules to the intents of a new draft plan', () => {
     const session = sessionFor('1.20.4', { entries: { 36: stone(2) } })
     const plan = session.click({ slot: 36 })
-    const mutated = plan.mutations({ id: 'duplicate', effects: [{ type: 'duplicate', count: 2 }] })
+    const mutated = plan.mutations({ id: 'duplicate', effects: [{ op: 'duplicate', count: 2 }] })
 
     expect(mutated).not.toBe(plan)
     expect(mutated.mutationRules).toHaveLength(1)
     expect(plan.mutationRules).toEqual([])
-    expect(mutated.intents).toEqual(plan.intents)
-    expect(() => mutated.commit()).toThrow(RuleValidationError)
-    expect(() => mutated.encode(createCodec(createProfile('1.20.4')))).toThrow(
-      RuleValidationError,
-    )
+    expect(plan.intents).toHaveLength(1)
+    expect(mutated.intents).toHaveLength(2)
+    expect(mutated.encode(createCodec(createProfile('1.20.4')))).toHaveLength(2)
+
+    mutated.commit()
+    expect(session.state.cursor).toEqual(stone(2))
+    expect(session.pending).toHaveLength(1)
+  })
+
+  it('turns a fully dropped plan into a no-op', () => {
+    const session = sessionFor('1.20.4', { entries: { 36: stone(2) } })
+    const plan = session.click({ slot: 36 }).mutations({ id: 'drop', effects: [{ op: 'drop' }] })
+    expect(plan.intents).toEqual([])
+    expect(plan.expected).toEqual({})
+    expect(plan.requiresConfirmation).toBe(false)
+    plan.commit()
+    expect(session.state.slots[36]).toEqual(stone(2))
+    expect(session.pending).toEqual([])
+  })
+
+  it('rejects mutations that would produce invalid packets', () => {
+    const session = sessionFor('1.20.4', { entries: { 36: stone(2) } })
+    const plan = session.click({ slot: 36 })
+    expect(() =>
+      plan.mutations({ id: 'bad', effects: [{ op: 'set', path: 'slot', value: 999 }] }),
+    ).toThrow(PacketValidationError)
   })
 })

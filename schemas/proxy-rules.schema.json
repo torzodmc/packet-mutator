@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://packet-mutator.dev/schemas/proxy-rules.schema.json",
+  "title": "packet-mutator proxy rule file",
+  "type": "object",
+  "required": ["schemaVersion", "profile", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "profile": { "type": "string", "minLength": 1 },
+    "rules": {
+      "type": "array",
+      "maxItems": 256,
+      "items": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "intOrInts": {
+      "oneOf": [
+        { "type": "integer" },
+        { "type": "array", "items": { "type": "integer" } }
+      ]
+    },
+    "stateIdRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lt": { "type": "integer" },
+        "lte": { "type": "integer" },
+        "gt": { "type": "integer" },
+        "gte": { "type": "integer" },
+        "neq": { "type": "integer" }
+      }
+    },
+    "matcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direction": { "enum": ["serverbound", "clientbound"] },
+        "name": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "windowId": { "$ref": "#/$defs/intOrInts" },
+        "slot": { "$ref": "#/$defs/intOrInts" },
+        "mode": { "$ref": "#/$defs/intOrInts" },
+        "button": { "$ref": "#/$defs/intOrInts" },
+        "stateId": {
+          "oneOf": [{ "type": "integer" }, { "$ref": "#/$defs/stateIdRange" }]
+        },
+        "actionId": { "$ref": "#/$defs/intOrInts" },
+        "versionRange": { "type": "string" }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "op": {
+          "enum": [
+            "drop",
+            "forward",
+            "duplicate",
+            "delay",
+            "reorder",
+            "set",
+            "delete",
+            "merge",
+            "replace",
+            "replacePacket",
+            "setStateId",
+            "setChangedSlots",
+            "setCursorItem",
+            "tap"
+          ]
+        },
+        "count": { "type": "integer", "minimum": 1 },
+        "spacingMs": { "type": "integer", "minimum": 0 },
+        "ms": { "type": "integer", "minimum": 0 },
+        "from": { "type": "integer", "minimum": 0 },
+        "to": { "type": "integer", "minimum": 0 },
+        "path": { "type": "string", "minLength": 1 },
+        "value": true,
+        "deep": { "type": "boolean" },
+        "name": { "type": "string" },
+        "params": { "type": "object" }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "op": { "const": "delay" } } },
+          "then": { "required": ["ms"] }
+        },
+        {
+          "if": { "properties": { "op": { "const": "reorder" } } },
+          "then": { "required": ["from", "to"] }
+        },
+        {
+          "if": { "properties": { "op": { "enum": ["set", "delete", "merge"] } } },
+          "then": { "required": ["path"] }
+        },
+        {
+          "if": { "properties": { "op": { "enum": ["set", "setStateId", "setChangedSlots", "setCursorItem"] } } },
+          "then": { "required": ["value"] }
+        },
+        {
+          "if": { "properties": { "op": { "const": "merge" } } },
+          "then": { "properties": { "value": { "type": "object" } }, "required": ["value"] }
+        },
+        {
+          "if": { "properties": { "op": { "const": "setChangedSlots" } } },
+          "then": { "properties": { "value": { "type": "array" } } }
+        },
+        {
+          "if": { "properties": { "op": { "const": "setStateId" } } },
+          "then": { "properties": { "value": { "type": "integer" } } }
+        }
+      ]
+    },
+    "rule": {
+      "type": "object",
+      "required": ["id", "effects"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "enabled": { "type": "boolean" },
+        "stop": { "type": "boolean" },
+        "match": { "$ref": "#/$defs/matcher" },
+        "effects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/effect" }
+        }
+      }
+    }
+  }
+}

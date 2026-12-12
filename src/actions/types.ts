@@ -38,6 +38,10 @@ export interface PacketIntentMeta {
   readonly stateId?: number
   readonly legacyAction?: number
   readonly dragPhase?: 'start' | 'add' | 'end'
+  /** Virtual-time offset assigned by the mutation pipeline. */
+  readonly dueAt?: number
+  /** Rule responsible for this intent, when mutated. */
+  readonly ruleId?: string
 }
 
 /** One serverbound packet an adapter should send. */
@@ -58,7 +62,7 @@ export interface ActionPlan {
   readonly requiresConfirmation: boolean
   readonly prediction: 'exact' | 'server'
   readonly warnings: readonly ActionWarning[]
-  /** Rules recorded by `mutations()`. Applied by the M5 mutation pipeline. */
+  /** Rules already applied to this plan's intents by `mutations()`. */
   readonly mutationRules: readonly MutationRule[]
   /** The click prediction this plan was built from, when there is one. */
   readonly click: ClickPrediction | undefined

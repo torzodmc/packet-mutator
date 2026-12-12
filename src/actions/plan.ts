@@ -1,10 +1,11 @@
 import type { Codec, EncodedPacket } from '../codec/types.js'
 import type { ClickPrediction } from '../menu/types.js'
-import type { MutationRule } from '../mutation/types.js'
+import { normalizeRuleInput } from '../mutation/effects.js'
+import { mutate } from '../mutation/pipeline.js'
+import type { MutationRule, MutationRuleInput } from '../mutation/types.js'
 import type { Session } from '../state/session.js'
 import type { PendingAction, PendingKind, StatePatch } from '../state/types.js'
 import { cloneValue } from '../util/clone.js'
-import { RuleValidationError } from '../util/errors.js'
 import type {
   ActionKind,
   ActionPlan,
@@ -79,16 +80,7 @@ export class SemanticActionPlan implements ActionPlan {
     return this.pending
   }
 
-  private assertNoPendingMutations(operation: string): void {
-    if (this.mutationRules.length === 0) return
-    throw new RuleValidationError(
-      `Cannot ${operation} a plan with unapplied mutation rules; run the mutation pipeline first`,
-      { planId: this.id, rules: this.mutationRules.map((rule) => rule.id) },
-    )
-  }
-
   commit(): PendingAction {
-    this.assertNoPendingMutations('commit')
     if (this.pending) return this.pending
 
     this.pending = this.session.commitAction({
@@ -117,7 +109,6 @@ export class SemanticActionPlan implements ActionPlan {
   }
 
   encode(codec: Codec): EncodedPacket[] {
-    this.assertNoPendingMutations('encode')
     return this.intents.map((intent) =>
       codec.encode({
         direction: 'serverbound',
@@ -128,28 +119,52 @@ export class SemanticActionPlan implements ActionPlan {
     )
   }
 
-  mutations(...rules: readonly MutationRule[]): ActionPlan {
-    const appended = [...this.mutationRules, ...rules]
-    for (const rule of appended) {
-      if (rule === null || typeof rule !== 'object' || typeof rule.id !== 'string') {
-        throw new RuleValidationError('mutation rules must be objects with a string id')
-      }
-    }
+  /**
+   * Applies mutation rules to this plan's intents and returns a new draft plan.
+   *
+   * The original plan is untouched. Rules run through the standard pipeline (validate every
+   * output), so a mutation that produces an invalid packet throws before anything can be sent.
+   * Dropping every intent turns the plan into a no-op with no predicted state change.
+   */
+  mutations(...rules: readonly MutationRuleInput[]): ActionPlan {
+    const normalized = rules.map((rule, index) => normalizeRuleInput(rule, index))
+    const before = this.click?.before ?? this.session.state
+    const result = mutate(this.intents, normalized, {
+      profile: this.session.profile,
+      session: before,
+    })
+
+    const intents: PacketIntent[] = result.packets.map(({ packet, dueAt, ruleId }) => ({
+      ...(packet as PacketIntent),
+      meta: {
+        ...(packet as PacketIntent).meta,
+        ...(dueAt === 0 ? {} : { dueAt }),
+        ...(ruleId === undefined ? {} : { ruleId }),
+      },
+    }))
+    const dropped = this.intents.length > 0 && intents.length === 0
+
     return new SemanticActionPlan(
       {
         session: this.session,
         id: this.id,
         kind: this.kind,
-        intents: this.intents,
-        expected: this.expected,
-        requiresConfirmation: this.requiresConfirmation,
+        intents,
+        expected: dropped ? {} : this.expected,
+        requiresConfirmation: dropped ? false : this.requiresConfirmation,
         prediction: this.prediction,
-        warnings: this.warnings,
+        warnings: [
+          ...this.warnings,
+          ...result.findings.map((finding) => ({
+            code: finding.code,
+            message: finding.message,
+          })),
+        ],
         ...(this.legacyActionId === undefined ? {} : { legacyActionId: this.legacyActionId }),
         ...(this.click === undefined ? {} : { click: this.click }),
-        ...(this.onCommit === undefined ? {} : { onCommit: this.onCommit }),
+        ...(this.onCommit === undefined || dropped ? {} : { onCommit: this.onCommit }),
       },
-      appended,
+      [...this.mutationRules, ...normalized],
     )
   }
 

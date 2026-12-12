@@ -24,3 +24,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   drag handle), double-click collect, close, and raw sends. Version-correct click params for legacy
   action numbers, `stateId`, `changedSlots`/`cursorItem`, and the 1.21.5+ hashed safe mode. Includes
   the adapter-facing `ActionQueue` with confirmation tracking and timeout rollback (M4).
+- Mutation pipeline: match/effect rules for drop, duplicate, delay, reorder, set/delete/merge,
+  packet replacement, stale state IDs, and altered `changedSlots`/`cursorItem`, with virtual-time
+  scheduling, post-mutation validation, error modes, safety limits, and a bounded `ReorderBuffer`.
+  `plan.mutations()` now applies rules to plans. Adds the JSON rule loader
+  (`schemas/proxy-rules.schema.json`) and the pure proxy `RuleEngine` with dry-run, tracing, and
+  stats (M5).
