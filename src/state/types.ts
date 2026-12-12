@@ -1,6 +1,10 @@
 import type { PacketEnvelope } from '../codec/types.js'
 import type { ComponentHasher, ItemStack } from '../item/types.js'
+import type { MenuDefinition, PredictionMode } from '../menu/types.js'
 import type { VersionProfile } from '../version/types.js'
+
+/** How `close()` behaves on the wire. */
+export type CloseAction = 'packet_only' | 'outside_click_then_packet'
 
 export type GameMode = 'survival' | 'creative' | 'adventure' | 'spectator'
 
@@ -152,6 +156,12 @@ export interface SessionOptions {
   readonly strictConfirmation?: boolean
   readonly idPrefix?: string
   readonly hasher?: ComponentHasher
+  /** Explicit menu definition or registry id used by semantic actions. */
+  readonly menu?: MenuDefinition | string
+  /** Default prediction mode for semantic actions. Defaults to 'auto'. */
+  readonly prediction?: PredictionMode
+  /** Close behavior. Defaults to 'packet_only'. */
+  readonly closeAction?: CloseAction
 }
 
 export interface OutboundPacket {

@@ -128,8 +128,65 @@ brewing/enchanting/grindstone/loom/cartography/stonecutter/smithing/merchant/lec
 or mismatched windows fall back to the observed slot count, a top/player split, and
 `UNKNOWN_MENU_LAYOUT` or `MENU_SLOT_COUNT_MISMATCH` warnings.
 
-Creative `clone`, throws and `pickupAll` are exported as pure predictions today; the semantic action
-plan wrapper that commits them to a session lands in the next milestone.
+Creative `clone`, throws and `pickupAll` are available both as pure predictions and as semantic
+actions (`session.clone`, `session.drop`, `session.doubleClick`).
+
+## Semantic actions
+
+Every container verb returns an `ActionPlan`: version-shaped `PacketIntent`s plus the predicted
+state. Plans never send anything themselves — an adapter sends the intents, and `commit()` applies
+the prediction and registers confirmation.
+
+```ts
+import { createActionQueue, createCodec } from 'packet-mutator'
+
+const plan = session.shiftClick(36)
+plan.intents        // [{ name: 'window_click', params: { ...stateId, changedSlots, cursorItem } }]
+plan.expected       // post-state StatePatch
+plan.prediction     // 'exact' | 'server'
+
+const codec = createCodec(session.profile)
+const wire = plan.encode(codec) // encode without touching session state (replay-friendly)
+
+plan.commit()                    // apply prediction + track confirmation
+session.apply(serverPacket)      // settles/rejects the pending action
+plan.rollback()                  // or abandon it, restoring the predicted state
+```
+
+Available verbs: `click`, `shiftClick`, `swapWithHotbar`, `swapWithOffhand`, `clone` (creative),
+`drop`, `dropCursor`, `drag`, `beginDrag`/`addSlot`/`end`, `doubleClick`, `close`, and `sendRaw`.
+Legacy packets carry the next transaction action number and the clicked item; 1.17+ packets carry
+`changedSlots`/`cursorItem`; 1.17.1+ adds `stateId`. On 1.21.5+ the default is the documented
+hashed-click safe mode (empty `changedSlots`, null `cursorItem`) unless a `ComponentHasher` is
+configured. Every intent is validated before it can be encoded or sent.
+
+`close()` sends `close_window` and returns to the player inventory on commit; legacy sessions can
+opt into `closeAction: 'outside_click_then_packet'`. `sendRaw` accepts any version-shaped packet,
+optionally with `predict: true` (window clicks) or an explicit `StatePatch`.
+
+### Action queue
+
+`createActionQueue(session)` serializes plans: at most one unconfirmed action in flight by default,
+with a drag counting as one action despite its multiple packets. The queue owns no timers.
+
+```ts
+const queue = createActionQueue(session, { timeoutMs: 2000 })
+queue.on('dispatch', ({ plan }) => {
+  for (const intent of plan.intents) adapter.send(intent)
+})
+queue.on('timeout', ({ plan, error }) => console.warn('unconfirmed', plan.id, error))
+
+queue.enqueue(session.drag({ slots: [9, 10, 11], mouse: 'left' }))
+queue.enqueue(session.doubleClick(36))
+
+// The adapter's own scheduler drives timeouts; expired plans are rolled back.
+setInterval(() => queue.checkTimeouts(), 250)
+```
+
+`plan.mutations(...rules)` records mutation rules on a draft plan. The mutation pipeline that
+applies them (duplicate, delay, reorder, field replacement, stale state IDs, altered
+`changedSlots`/`cursorItem`) is the next milestone; committing or encoding a plan with unapplied
+rules throws `RuleValidationError` rather than silently ignoring them.
 
 ## Target quick start
 

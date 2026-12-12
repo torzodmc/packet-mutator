@@ -1,10 +1,29 @@
+import {
+  createClickAction,
+  createCloseAction,
+  createDragAction,
+  createDragHandle,
+  createRawAction,
+} from '../actions/session-actions.js'
+import type {
+  ActionOptions,
+  ActionPlan,
+  BeginDragActionInput,
+  ClickActionInput,
+  CloseActionInput,
+  DragActionInput,
+  DragHandle,
+  DropActionInput,
+  DropCursorActionInput,
+  RawActionInput,
+} from '../actions/types.js'
 import { validatePacket } from '../codec/validation.js'
 import type { PacketEnvelope } from '../codec/types.js'
 import { createItemCodec } from '../item/item-codec.js'
 import type { ItemCodec } from '../item/item-codec.js'
 import type { ComponentHasher, ItemStack } from '../item/types.js'
 import { getMenuCapabilities, menuForSnapshot } from '../menu/registry.js'
-import type { MenuCapabilities } from '../menu/types.js'
+import type { MenuCapabilities, MenuDefinition, PredictionMode } from '../menu/types.js'
 import { normalizePacketName } from '../version/profile.js'
 import type { VersionProfile } from '../version/types.js'
 import { cloneValue } from '../util/clone.js'
@@ -33,6 +52,7 @@ import {
 } from './snapshot.js'
 import type {
   ApplyResult,
+  CloseAction,
   CommitActionInput,
   ConfirmationKind,
   DesyncInfo,
@@ -191,11 +211,15 @@ export class Session {
   private readonly strictConfirmation: boolean
   private readonly idPrefix: string
   private readonly hasher: ComponentHasher | undefined
+  private readonly menuOption: MenuDefinition | string | undefined
+  private readonly predictionDefault: PredictionMode
+  private readonly closeActionDefault: CloseAction
 
   private currentId: number
   private revisionCounter: number
   private nextActionIdValue: number
   private actionCounter = 0
+  private planCounter = 0
   private pendingRecords: PendingRecord[] = []
   private lastClosedWindow: { windowId: number; slotCount: number; inventoryStart: number } | null =
     null
@@ -207,6 +231,9 @@ export class Session {
     this.strictConfirmation = options.strictConfirmation ?? false
     this.idPrefix = options.idPrefix ?? 'action'
     this.hasher = options.hasher
+    this.menuOption = options.menu
+    this.predictionDefault = options.prediction ?? 'auto'
+    this.closeActionDefault = options.closeAction ?? 'packet_only'
 
     this.items = createItemCodec(
       options.profile,
@@ -285,6 +312,30 @@ export class Session {
 
   get maxPending(): number {
     return this.maxPendingActions
+  }
+
+  /** Configured menu override used by semantic actions, if any. */
+  get menu(): MenuDefinition | string | undefined {
+    return this.menuOption
+  }
+
+  /** Default prediction mode for semantic actions. */
+  get predictionMode(): PredictionMode {
+    return this.predictionDefault
+  }
+
+  get closeAction(): CloseAction {
+    return this.closeActionDefault
+  }
+
+  get componentHasher(): ComponentHasher | undefined {
+    return this.hasher
+  }
+
+  /** Allocates a unique semantic plan id. Does not change window state. */
+  allocatePlanId(): string {
+    this.planCounter += 1
+    return `${this.idPrefix}-plan-${this.planCounter}`
   }
 
   snapshot(): WindowSnapshot {
@@ -444,6 +495,109 @@ export class Session {
     }
 
     return aborted
+  }
+
+  /**
+   * Removes one pending action and rebuilds the predicted state from the last server snapshot
+   * plus the remaining pending actions, in their original order.
+   */
+  rollbackAction(actionId: string): PendingAction | undefined {
+    const index = this.pendingRecords.findIndex((record) => record.base.id === actionId)
+    if (index === -1) return undefined
+
+    const [record] = this.pendingRecords.splice(index, 1)
+    if (record === undefined) return undefined
+    const aborted = publicAction(record, 'aborted')
+
+    let nextState = cloneSnapshot(this.current.server)
+    for (const remaining of this.pendingRecords) {
+      nextState = applyPatch(nextState, remaining.base.expected)
+    }
+    if (!snapshotContentEqual(this.current.state, nextState)) {
+      this.commitWindowState(nextState, this.current.server, 'rollback')
+    }
+    return aborted
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Semantic actions (M4)
+  // ---------------------------------------------------------------------------------------------
+
+  /** Normal left/right click. */
+  click(input: ClickActionInput): ActionPlan {
+    const button = input.button === 'right' ? 1 : input.button === 'left' ? 0 : (input.button ?? 0)
+    return createClickAction(
+      this,
+      'click',
+      { mode: 'pickup', slot: input.slot, button },
+      input,
+    )
+  }
+
+  shiftClick(slot: number, options: ActionOptions = {}): ActionPlan {
+    return createClickAction(this, 'shiftClick', { mode: 'quickMove', slot, button: 0 }, options)
+  }
+
+  swapWithHotbar(slot: number, hotbarIndex: number, options: ActionOptions = {}): ActionPlan {
+    return createClickAction(
+      this,
+      'swap',
+      { mode: 'swap', slot, button: hotbarIndex },
+      options,
+    )
+  }
+
+  swapWithOffhand(slot: number, options: ActionOptions = {}): ActionPlan {
+    return createClickAction(this, 'swap', { mode: 'swap', slot, button: 40 }, options)
+  }
+
+  /** Creative middle-click clone. */
+  clone(slot: number, options: ActionOptions = {}): ActionPlan {
+    return createClickAction(this, 'clone', { mode: 'clone', slot, button: 2 }, options)
+  }
+
+  /** Drops one item or the whole stack from a slot. */
+  drop(input: DropActionInput): ActionPlan {
+    return createClickAction(
+      this,
+      'drop',
+      { mode: 'throw', slot: input.slot, button: input.amount === 'one' ? 0 : 1 },
+      input,
+    )
+  }
+
+  /** Drops the carried stack with an outside click. Left drops all, right drops one. */
+  dropCursor(input: DropCursorActionInput = {}): ActionPlan {
+    return createClickAction(
+      this,
+      'drop',
+      { mode: 'pickup', slot: -999, button: input.amount === 'one' ? 1 : 0 },
+      input,
+    )
+  }
+
+  /** A complete drag, including start, one add per painted slot, and end. */
+  drag(input: DragActionInput): ActionPlan {
+    return createDragAction(this, input)
+  }
+
+  /** Lower-level drag builder. Add slots, then call `end()` to obtain the plan. */
+  beginDrag(input: BeginDragActionInput = {}): DragHandle {
+    return createDragHandle(this, input)
+  }
+
+  doubleClick(slot: number, options: ActionOptions = {}): ActionPlan {
+    return createClickAction(this, 'doubleClick', { mode: 'pickupAll', slot, button: 0 }, options)
+  }
+
+  /** Closes the current container and returns to the player inventory on commit. */
+  close(input: CloseActionInput = {}): ActionPlan {
+    return createCloseAction(this, input)
+  }
+
+  /** Sends an arbitrary version-shaped packet with optional prediction. */
+  sendRaw(input: RawActionInput): ActionPlan {
+    return createRawAction(this, input)
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -663,7 +817,8 @@ export class Session {
     return window
   }
 
-  private assertSynced(): void {
+  /** Throws `StateNotSyncedError` while the initial window contents are missing. */
+  assertSynced(): void {
     if (this.current.awaitingContents) {
       throw new StateNotSyncedError(
         `window ${this.currentId} is waiting for its initial window_items`,
@@ -1377,6 +1532,27 @@ export class Session {
       return
     }
 
+    const snapshot = this.closeCurrentWindowState()
+    if (snapshot !== null) {
+      draft.resync = { reason: 'close-window', snapshot }
+    }
+  }
+
+  /**
+   * Returns to the player inventory without waiting for a server `close_window`.
+   * Used by `close()` plans; the server echo is idempotent afterwards.
+   */
+  closeWindowLocally(): WindowSnapshot {
+    const snapshot = this.closeCurrentWindowState()
+    if (snapshot === null) return this.state
+    this.emitter.emit('resync', { snapshot: cloneSnapshot(snapshot), reason: 'close-window' })
+    return snapshot
+  }
+
+  private closeCurrentWindowState(): WindowSnapshot | null {
+    const windowId = this.currentId
+    if (windowId === 0) return null
+
     const current = this.current.state
     const storedPlayer = this.windows.get(0)
     const base = storedPlayer
@@ -1426,11 +1602,8 @@ export class Session {
       false,
       'close-window',
     )
-    draft.resync = {
-      reason: 'close-window',
-      snapshot: cloneSnapshot(this.current.state),
-    }
     this.windows.delete(windowId)
+    return cloneSnapshot(this.current.state)
   }
 
   private handleTransaction(packet: PacketEnvelope, draft: ApplyDraft): void {

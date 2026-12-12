@@ -19,3 +19,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Version-aware menu registry, click prediction for all seven vanilla modes (pickup, quick move,
   swap, clone, throw, drag, pickup-all), `changedSlots`/cursor diffing, exact/server/auto prediction
   modes, and session capability reporting (M3).
+- Semantic action API: `ActionPlan` with `PacketIntent`s, `commit`/`rollback`/`encode`, session
+  verbs for clicks, shift-clicks, hotbar/offhand swaps, creative clone, drops, full drags (plus a
+  drag handle), double-click collect, close, and raw sends. Version-correct click params for legacy
+  action numbers, `stateId`, `changedSlots`/`cursorItem`, and the 1.21.5+ hashed safe mode. Includes
+  the adapter-facing `ActionQueue` with confirmation tracking and timeout rollback (M4).
