@@ -92,6 +92,15 @@ export class ConfirmationTimeoutError extends PacketMutatorError {
   }
 }
 
+export class DesyncError extends PacketMutatorError {
+  constructor(details: Record<string, unknown> = {}) {
+    super('Predicted container state diverged from the server', {
+      code: 'DESYNC',
+      details,
+    })
+  }
+}
+
 export class JournalFormatError extends PacketMutatorError {
   constructor(message: string, details?: Record<string, unknown>) {
     super(message, {

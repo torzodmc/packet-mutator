@@ -11,3 +11,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Initial implementation plan (`IMPLEMENTATION_PLAN.md`).
 - Project scaffolding: TypeScript build, Vitest, ESLint, Prettier, CI.
+- Version profiles, packet maps/aliases, framed codec with strict validation, and the canonical item
+  model (M1).
+- Window state tracker with predicted/server snapshots, pending-action reconciliation, legacy
+  transaction and state-ID confirmation flows, resync/desync events, and JSON-safe snapshot
+  serialization (M2).

@@ -55,6 +55,35 @@ Not yet published to npm. Install from GitHub once a release exists:
 npm install github:torzodmc/packet-mutator
 ```
 
+## Window state tracker
+
+The session tracker ships today; semantic actions build on it in the next milestone.
+
+```ts
+import { createProfile, createSession } from 'packet-mutator'
+
+const session = createSession({
+  profile: createProfile('1.20.4'),
+  window: { windowId: 0, type: 'minecraft:inventory', slotCount: 46, slots: [] },
+})
+
+const result = session.apply(decodedClientboundPacket)
+for (const reply of result.replies) adapter.send(reply)
+
+session.commitAction({
+  kind: 'click',
+  expected: { slots: [{ slot: 36, item: null }] },
+})
+
+session.on('settled', ({ action }) => console.log('confirmed', action.id))
+session.on('desync', (info) => console.warn('server disagreed', info.slots))
+```
+
+`apply()` accepts decoded clientbound inventory packets (`open_window`, `window_items`, `set_slot`,
+`set_cursor_item`, `set_player_inventory`, `close_window`, `transaction`, `held_item_slot`, and
+`game_state_change`). Actions are predicted immediately and reconciled when the server confirms,
+rejects, or resyncs. Snapshots round-trip through `session.serialize()` and `deserializeSnapshot()`.
+
 ## Target quick start
 
 ```ts

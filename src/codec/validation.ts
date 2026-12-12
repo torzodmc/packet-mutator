@@ -437,7 +437,7 @@ function validateOpenWindow(
 ): void {
   checkWindowId(params.windowId, 'windowId')
   const inventoryType = params.inventoryType
-  if (profile.protocolVersion < 754) {
+  if (profile.protocolVersion < 477) {
     requireString(inventoryType, 'inventoryType')
     requireString(params.windowTitle, 'windowTitle')
     requireInteger(params.slotCount, 'slotCount', 0, 255)
@@ -487,6 +487,12 @@ export function validatePacket(
       checkUnknownFields(packet.params, ['slot', 'item'], 'set_creative_slot', context)
       requireInteger(packet.params.slot, 'slot', 0, 32767)
       validateFullSlot(profile, packet.params.item, 'item')
+      return
+    }
+    case 'set_player_inventory': {
+      checkUnknownFields(packet.params, ['slotId', 'contents'], 'set_player_inventory', context)
+      requireInteger(packet.params.slotId, 'slotId', 0, 40)
+      validateFullSlot(profile, packet.params.contents, 'contents')
       return
     }
     case 'set_slot_state':

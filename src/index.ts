@@ -9,6 +9,7 @@ export {
   StateNotSyncedError,
   PredictionUnavailableError,
   ConfirmationTimeoutError,
+  DesyncError,
   JournalFormatError,
   RuleValidationError,
   MutationLimitError,
@@ -19,3 +20,4 @@ export type { PacketMutatorErrorOptions } from './util/errors.js'
 export * from './version/index.js'
 export * from './item/index.js'
 export * from './codec/index.js'
+export * from './state/index.js'
