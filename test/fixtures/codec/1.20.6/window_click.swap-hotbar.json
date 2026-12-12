@@ -1,0 +1,37 @@
+{
+  "description": "number key swaps with the hotbar",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 9,
+    "mouseButton": 0,
+    "mode": 2,
+    "stateId": 0,
+    "changedSlots": [
+      {
+        "location": 9,
+        "item": {
+          "itemId": 2,
+          "itemCount": 3,
+          "components": [],
+          "removeComponents": []
+        }
+      },
+      {
+        "location": 36,
+        "item": {
+          "itemId": 1,
+          "itemCount": 5,
+          "components": [],
+          "removeComponents": []
+        }
+      }
+    ],
+    "cursorItem": {
+      "itemCount": 0
+    }
+  },
+  "hex": "0e0000000900020200090302000000240501000000",
+  "source": "minecraft-protocol"
+}

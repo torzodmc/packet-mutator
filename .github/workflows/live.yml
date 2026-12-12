@@ -1,0 +1,62 @@
+name: Live matrix
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * *'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # PR + nightly core matrix. Nightly additionally runs the remaining Tier A versions.
+          - { version: '1.8.8', image: 'itzg/minecraft-server:java8' }
+          - { version: '1.12.2', image: 'itzg/minecraft-server:java8' }
+          - { version: '1.16.5', image: 'itzg/minecraft-server:java16' }
+          - { version: '1.17', image: 'itzg/minecraft-server:java16', nightly: true }
+          - { version: '1.17.1', image: 'itzg/minecraft-server:java16', nightly: true }
+          - { version: '1.20.4', image: 'itzg/minecraft-server:java17' }
+          - { version: '1.20.6', image: 'itzg/minecraft-server:java21', nightly: true }
+          - { version: '1.21.4', image: 'itzg/minecraft-server:java21', nightly: true }
+          - { version: '1.21.8', image: 'itzg/minecraft-server:java21' }
+          - { version: '1.21.11', image: 'itzg/minecraft-server:java21', nightly: true }
+          - { version: '26.1', image: 'itzg/minecraft-server:java21', nightly: true }
+    services:
+      mc:
+        image: ${{ matrix.image }}
+        env:
+          EULA: 'TRUE'
+          VERSION: ${{ matrix.version }}
+          TYPE: 'VANILLA'
+          ONLINE_MODE: 'FALSE'
+          MEMORY: '1G'
+          OPS: 'packet_mutator'
+        ports:
+          - 25565:25565
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Wait for the server
+        if: ${{ !matrix.nightly || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        run: node tools/wait-for-server.ts localhost 25565 ${{ matrix.version }} 240
+      - name: Run live acceptance tests
+        if: ${{ !matrix.nightly || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+        env:
+          LIVE_MC: '1'
+          MC_VERSION: ${{ matrix.version }}
+        run: npx vitest run test/live --testTimeout=90000
+      - name: Skip non-nightly versions on PRs
+        if: ${{ matrix.nightly && github.event_name == 'pull_request' }}
+        run: echo "Nightly-only version ${{ matrix.version }} skipped on PR"

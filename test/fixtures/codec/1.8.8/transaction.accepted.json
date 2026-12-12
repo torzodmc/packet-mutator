@@ -1,0 +1,12 @@
+{
+  "description": "legacy transaction accepted",
+  "direction": "clientbound",
+  "name": "transaction",
+  "params": {
+    "windowId": 0,
+    "action": 1,
+    "accepted": true
+  },
+  "hex": "3200000101",
+  "source": "minecraft-protocol"
+}

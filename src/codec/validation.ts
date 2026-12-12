@@ -126,7 +126,26 @@ export function validateFullSlot(
   requireInteger(record.itemId, `${path}.itemId`, 0, 1_000_000)
   const components = requireArray(record.components, `${path}.components`)
   const removed = requireArray(record.removeComponents, `${path}.removeComponents`)
-  checkOnlyFields(record, ['itemId', 'itemCount', 'components', 'removeComponents'], path)
+  // node-minecraft-protocol's deserializer echoes these component counts; accept them so decoded
+  // packets can be re-encoded, while every other unknown field stays rejected.
+  checkOnlyFields(
+    record,
+    [
+      'itemId',
+      'itemCount',
+      'components',
+      'removeComponents',
+      'addedComponentCount',
+      'removedComponentCount',
+    ],
+    path,
+  )
+  if (record.addedComponentCount !== undefined) {
+    requireInteger(record.addedComponentCount, `${path}.addedComponentCount`, 0, 1024)
+  }
+  if (record.removedComponentCount !== undefined) {
+    requireInteger(record.removedComponentCount, `${path}.removedComponentCount`, 0, 1024)
+  }
 
   for (let i = 0; i < components.length; i += 1) {
     const component = requireRecord(components[i], `${path}.components[${i}]`)

@@ -1,0 +1,17 @@
+{
+  "description": "right drag end",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": -999,
+    "mouseButton": 6,
+    "mode": 5,
+    "action": 4,
+    "item": {
+      "blockId": -1
+    }
+  },
+  "hex": "0700fc1906000405ffff",
+  "source": "minecraft-protocol"
+}

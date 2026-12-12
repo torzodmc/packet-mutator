@@ -1,0 +1,33 @@
+{
+  "description": "offhand key swaps with the offhand",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 9,
+    "mouseButton": 40,
+    "mode": 2,
+    "stateId": 0,
+    "changedSlots": [
+      {
+        "location": 9,
+        "item": {
+          "present": false
+        }
+      },
+      {
+        "location": 45,
+        "item": {
+          "present": true,
+          "itemId": 1,
+          "itemCount": 5
+        }
+      }
+    ],
+    "cursorItem": {
+      "present": false
+    }
+  },
+  "hex": "0d00000009280202000900002d0101050000",
+  "source": "minecraft-protocol"
+}

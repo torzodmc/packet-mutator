@@ -1,0 +1,23 @@
+{
+  "description": "window_items with one stack",
+  "direction": "clientbound",
+  "name": "window_items",
+  "params": {
+    "windowId": 0,
+    "items": [
+      {
+        "blockId": -1
+      },
+      {
+        "blockId": 1,
+        "itemCount": 5,
+        "itemDamage": 0
+      },
+      {
+        "blockId": -1
+      }
+    ]
+  },
+  "hex": "30000003ffff000105000000ffff",
+  "source": "minecraft-protocol"
+}

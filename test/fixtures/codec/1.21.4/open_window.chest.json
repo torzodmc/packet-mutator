@@ -1,0 +1,14 @@
+{
+  "description": "open_window (numeric menu id)",
+  "direction": "clientbound",
+  "name": "open_window",
+  "params": {
+    "windowId": 1,
+    "inventoryType": 2,
+    "windowTitle": {
+      "text": "Chest"
+    }
+  },
+  "hex": "35010200",
+  "source": "minecraft-protocol"
+}

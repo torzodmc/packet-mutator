@@ -1,0 +1,14 @@
+{
+  "description": "set_slot clears a slot",
+  "direction": "clientbound",
+  "name": "set_slot",
+  "params": {
+    "windowId": 0,
+    "slot": 36,
+    "item": {
+      "blockId": -1
+    }
+  },
+  "hex": "16000024ffff",
+  "source": "minecraft-protocol"
+}

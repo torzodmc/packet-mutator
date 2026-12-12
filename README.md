@@ -10,8 +10,10 @@ deterministic mutation, journal, and audit toolkit.
 It is **not** a proxy, a recorder, or a bot framework. It owns no socket, auth, encryption, or
 compression. See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for the full design.
 
-> **Status: pre-release.** The package is under active implementation. The API described in the
-> plan is the target contract, not yet a stable release.
+> **Status: v0.1.0.** Milestones M0–M8 are implemented: profiles/codec, state tracking, menu
+> prediction, semantic actions, mutation rules, journals/replay/audit, adapters, and fixtures.
+> The live server matrix runs in CI (see [limitations](./docs/limitations.md)); full 1.21.5+
+> component hashing is M9 / v0.2. The public API may still change before 1.0.
 
 ## Why
 
@@ -322,13 +324,15 @@ await adapter.send(plan)
 ## Documentation
 
 - [Architecture](./docs/architecture.md)
-- [Version support](./docs/version-support.md)
+- [Version support](./docs/support-matrix.md)
 - [Actions](./docs/actions.md)
 - [Mutations](./docs/mutations.md)
 - [Journal](./docs/journal.md)
 - [Audit](./docs/audit.md)
-- [Proxy rules](./docs/proxy-rules.md)
+- [Proxy rules](./docs/rules.md)
 - [Testing](./docs/testing.md)
+
+Generate the TypeDoc API reference with `npm run docs:api` (output in `docs/api`, not committed).
 
 Docs are filled in as their corresponding milestones land.
 

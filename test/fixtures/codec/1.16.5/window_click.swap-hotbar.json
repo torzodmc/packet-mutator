@@ -1,0 +1,17 @@
+{
+  "description": "number key swaps with the hotbar",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 9,
+    "mouseButton": 0,
+    "mode": 2,
+    "action": 1,
+    "item": {
+      "present": false
+    }
+  },
+  "hex": "090000090000010200",
+  "source": "minecraft-protocol"
+}

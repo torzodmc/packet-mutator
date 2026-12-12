@@ -1,0 +1,10 @@
+{
+  "description": "close_window",
+  "direction": "serverbound",
+  "name": "close_window",
+  "params": {
+    "windowId": 1
+  },
+  "hex": "1101",
+  "source": "minecraft-protocol"
+}

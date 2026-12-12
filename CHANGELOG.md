@@ -38,3 +38,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   raw writes, automatic transaction replies, clean `dispose()`), memory sink/source helpers, a fake
   client harness, and runnable examples. Differential tests compare `window_click` params with real
   Mineflayer bots for modes 0–4 across eight versions and cover the mode 5/6 gap (M7).
+- Golden codec fixtures for all eleven Tier A versions (237 cases from the independent
+  `minecraft-protocol` serializer) with round-trip tests, a Docker live acceptance harness and CI
+  matrix, a tag-driven release workflow, hand-written guides in `docs/`, and TypeDoc generation
+  (M8). Also accepts nmp's component-count decode metadata during strict validation so decoded
+  packets re-encode cleanly.

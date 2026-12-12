@@ -1,0 +1,17 @@
+{
+  "description": "left drag add",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 10,
+    "mouseButton": 1,
+    "mode": 5,
+    "action": 3,
+    "item": {
+      "blockId": -1
+    }
+  },
+  "hex": "0700000a01000305ffff",
+  "source": "minecraft-protocol"
+}

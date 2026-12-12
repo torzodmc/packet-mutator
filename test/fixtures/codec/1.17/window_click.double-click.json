@@ -1,0 +1,26 @@
+{
+  "description": "double-click collects matching stacks",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 12,
+    "mouseButton": 0,
+    "mode": 6,
+    "changedSlots": [
+      {
+        "location": 9,
+        "item": {
+          "present": false
+        }
+      }
+    ],
+    "cursorItem": {
+      "present": true,
+      "itemId": 1,
+      "itemCount": 15
+    }
+  },
+  "hex": "0800000c00060100090001010f00",
+  "source": "minecraft-protocol"
+}

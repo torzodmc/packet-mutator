@@ -1,0 +1,19 @@
+{
+  "description": "creative middle click clones a full stack",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 36,
+    "mouseButton": 2,
+    "mode": 3,
+    "action": 1,
+    "item": {
+      "blockId": 2,
+      "itemCount": 3,
+      "itemDamage": 0
+    }
+  },
+  "hex": "0e00002402000103000203000000",
+  "source": "minecraft-protocol"
+}

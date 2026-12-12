@@ -1,0 +1,17 @@
+{
+  "description": "set_slot places a stack",
+  "direction": "clientbound",
+  "name": "set_slot",
+  "params": {
+    "windowId": 0,
+    "stateId": 7,
+    "slot": 36,
+    "item": {
+      "present": true,
+      "itemId": 1,
+      "itemCount": 5
+    }
+  },
+  "hex": "160007002401010500",
+  "source": "minecraft-protocol"
+}

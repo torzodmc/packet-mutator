@@ -1,0 +1,37 @@
+{
+  "description": "left drag end",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": -999,
+    "mouseButton": 2,
+    "mode": 5,
+    "stateId": 0,
+    "changedSlots": [
+      {
+        "location": 9,
+        "item": {
+          "itemId": 1,
+          "itemCount": 10,
+          "components": [],
+          "removeComponents": []
+        }
+      },
+      {
+        "location": 10,
+        "item": {
+          "itemId": 1,
+          "itemCount": 5,
+          "components": [],
+          "removeComponents": []
+        }
+      }
+    ],
+    "cursorItem": {
+      "itemCount": 0
+    }
+  },
+  "hex": "0e0000fc1902050200090a010000000a0501000000",
+  "source": "minecraft-protocol"
+}

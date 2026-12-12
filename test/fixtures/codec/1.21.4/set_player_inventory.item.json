@@ -1,0 +1,16 @@
+{
+  "description": "set_player_inventory",
+  "direction": "clientbound",
+  "name": "set_player_inventory",
+  "params": {
+    "slotId": 36,
+    "contents": {
+      "itemId": 1,
+      "itemCount": 5,
+      "components": [],
+      "removeComponents": []
+    }
+  },
+  "hex": "662405010000",
+  "source": "minecraft-protocol"
+}

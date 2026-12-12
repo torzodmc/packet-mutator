@@ -1,0 +1,16 @@
+{
+  "description": "right drag add",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 10,
+    "mouseButton": 5,
+    "mode": 5,
+    "stateId": 0,
+    "changedSlots": [],
+    "cursorItem": null
+  },
+  "hex": "110000000a05050000",
+  "source": "minecraft-protocol"
+}

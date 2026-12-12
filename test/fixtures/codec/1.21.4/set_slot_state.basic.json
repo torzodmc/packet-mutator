@@ -1,0 +1,12 @@
+{
+  "description": "set_slot_state acknowledgement",
+  "direction": "serverbound",
+  "name": "set_slot_state",
+  "params": {
+    "slot_id": 36,
+    "window_id": 0,
+    "state": true
+  },
+  "hex": "12240001",
+  "source": "minecraft-protocol"
+}

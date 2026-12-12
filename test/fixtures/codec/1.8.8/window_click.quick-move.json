@@ -1,0 +1,19 @@
+{
+  "description": "shift-click moves the stack",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 9,
+    "mouseButton": 0,
+    "mode": 1,
+    "action": 1,
+    "item": {
+      "blockId": 1,
+      "itemCount": 5,
+      "itemDamage": 0
+    }
+  },
+  "hex": "0e00000900000101000105000000",
+  "source": "minecraft-protocol"
+}

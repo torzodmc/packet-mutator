@@ -1,0 +1,15 @@
+{
+  "description": "set_cursor_item",
+  "direction": "clientbound",
+  "name": "set_cursor_item",
+  "params": {
+    "contents": {
+      "itemId": 1,
+      "itemCount": 5,
+      "components": [],
+      "removeComponents": []
+    }
+  },
+  "hex": "5905010000",
+  "source": "minecraft-protocol"
+}

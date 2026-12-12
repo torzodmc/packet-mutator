@@ -1,0 +1,16 @@
+{
+  "description": "left click picks up the slot stack",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 36,
+    "mouseButton": 0,
+    "mode": 0,
+    "stateId": 0,
+    "changedSlots": [],
+    "cursorItem": null
+  },
+  "hex": "110000002400000000",
+  "source": "minecraft-protocol"
+}

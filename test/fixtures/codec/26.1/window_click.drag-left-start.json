@@ -1,0 +1,16 @@
+{
+  "description": "left drag start",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": -999,
+    "mouseButton": 0,
+    "mode": 5,
+    "stateId": 0,
+    "changedSlots": [],
+    "cursorItem": null
+  },
+  "hex": "120000fc1900050000",
+  "source": "minecraft-protocol"
+}

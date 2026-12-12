@@ -55,7 +55,8 @@
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run typecheck:examples",
     "typecheck:examples": "tsc -p tsconfig.examples.json",
-    "test:differential": "vitest run test/differential"
+    "test:differential": "vitest run test/differential",
+    "docs:api": "typedoc"
   },
   "dependencies": {
     "minecraft-data": "~3.119.0",
@@ -74,6 +75,7 @@
     "prismarine-item": "^1.18.0",
     "prismarine-windows": "^2.10.0",
     "tsup": "^9.0.0",
+    "typedoc": "^0.28.20",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"

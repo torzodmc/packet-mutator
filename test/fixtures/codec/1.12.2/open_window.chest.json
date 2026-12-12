@@ -1,0 +1,13 @@
+{
+  "description": "open_window (legacy string type)",
+  "direction": "clientbound",
+  "name": "open_window",
+  "params": {
+    "windowId": 1,
+    "inventoryType": "minecraft:chest",
+    "windowTitle": "Chest",
+    "slotCount": 27
+  },
+  "hex": "13010f6d696e6563726166743a63686573740543686573741b",
+  "source": "minecraft-protocol"
+}

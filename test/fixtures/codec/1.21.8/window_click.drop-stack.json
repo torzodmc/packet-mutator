@@ -1,0 +1,16 @@
+{
+  "description": "drop the whole stack",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 36,
+    "mouseButton": 1,
+    "mode": 4,
+    "stateId": 0,
+    "changedSlots": [],
+    "cursorItem": null
+  },
+  "hex": "110000002401040000",
+  "source": "minecraft-protocol"
+}

@@ -1,0 +1,28 @@
+{
+  "description": "window_items with one stack",
+  "direction": "clientbound",
+  "name": "window_items",
+  "params": {
+    "windowId": 0,
+    "stateId": 7,
+    "items": [
+      {
+        "itemCount": 0
+      },
+      {
+        "itemId": 1,
+        "itemCount": 5,
+        "components": [],
+        "removeComponents": []
+      },
+      {
+        "itemCount": 0
+      }
+    ],
+    "carriedItem": {
+      "itemCount": 0
+    }
+  },
+  "hex": "1300070300050100000000",
+  "source": "minecraft-protocol"
+}

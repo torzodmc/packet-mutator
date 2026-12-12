@@ -1,0 +1,31 @@
+{
+  "description": "right click picks up half the stack",
+  "direction": "serverbound",
+  "name": "window_click",
+  "params": {
+    "windowId": 0,
+    "slot": 36,
+    "mouseButton": 1,
+    "mode": 0,
+    "stateId": 0,
+    "changedSlots": [
+      {
+        "location": 36,
+        "item": {
+          "itemId": 2,
+          "itemCount": 1,
+          "components": [],
+          "removeComponents": []
+        }
+      }
+    ],
+    "cursorItem": {
+      "itemId": 2,
+      "itemCount": 2,
+      "components": [],
+      "removeComponents": []
+    }
+  },
+  "hex": "0e0000002401000100240102000002020000",
+  "source": "minecraft-protocol"
+}
