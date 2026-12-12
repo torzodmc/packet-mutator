@@ -16,3 +16,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Window state tracker with predicted/server snapshots, pending-action reconciliation, legacy
   transaction and state-ID confirmation flows, resync/desync events, and JSON-safe snapshot
   serialization (M2).
+- Version-aware menu registry, click prediction for all seven vanilla modes (pickup, quick move,
+  swap, clone, throw, drag, pickup-all), `changedSlots`/cursor diffing, exact/server/auto prediction
+  modes, and session capability reporting (M3).

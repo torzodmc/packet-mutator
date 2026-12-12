@@ -2,7 +2,9 @@ import { validatePacket } from '../codec/validation.js'
 import type { PacketEnvelope } from '../codec/types.js'
 import { createItemCodec } from '../item/item-codec.js'
 import type { ItemCodec } from '../item/item-codec.js'
-import type { ItemStack } from '../item/types.js'
+import type { ComponentHasher, ItemStack } from '../item/types.js'
+import { getMenuCapabilities, menuForSnapshot } from '../menu/registry.js'
+import type { MenuCapabilities } from '../menu/types.js'
 import { normalizePacketName } from '../version/profile.js'
 import type { VersionProfile } from '../version/types.js'
 import { cloneValue } from '../util/clone.js'
@@ -188,6 +190,7 @@ export class Session {
   private readonly onDesync: OnDesync
   private readonly strictConfirmation: boolean
   private readonly idPrefix: string
+  private readonly hasher: ComponentHasher | undefined
 
   private currentId: number
   private revisionCounter: number
@@ -203,6 +206,7 @@ export class Session {
     this.onDesync = options.onDesync ?? 'emit'
     this.strictConfirmation = options.strictConfirmation ?? false
     this.idPrefix = options.idPrefix ?? 'action'
+    this.hasher = options.hasher
 
     this.items = createItemCodec(
       options.profile,
@@ -253,6 +257,18 @@ export class Session {
 
   get gameMode(): GameMode {
     return this.current.state.gameMode
+  }
+
+  /** Prediction capabilities for the currently open menu. */
+  get capabilities(): MenuCapabilities {
+    const resolution = menuForSnapshot(this.current.state, {
+      profile: this.profile,
+      ...(this.hasher === undefined ? {} : { hasher: this.hasher }),
+    })
+    return getMenuCapabilities(resolution.menu, {
+      profile: this.profile,
+      ...(this.hasher === undefined ? {} : { hasher: this.hasher }),
+    })
   }
 
   get selectedHotbar(): number | undefined {

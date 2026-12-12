@@ -84,6 +84,53 @@ session.on('desync', (info) => console.warn('server disagreed', info.slots))
 `game_state_change`). Actions are predicted immediately and reconciled when the server confirms,
 rejects, or resyncs. Snapshots round-trip through `session.serialize()` and `deserializeSnapshot()`.
 
+## Menu models and click prediction
+
+The pure menu layer resolves version-aware window layouts and predicts all seven vanilla click modes
+without sending anything:
+
+```ts
+import {
+  createProfile,
+  menuForSnapshot,
+  predictClick,
+  predictDrag,
+} from 'packet-mutator'
+
+const profile = createProfile('1.20.4')
+const resolution = menuForSnapshot(session.state, { profile }) // session from above
+const capabilities = session.capabilities
+
+const click = predictClick(resolution.menu, session.state, {
+  mode: 'quickMove',
+  slot: 36,
+})
+
+const drag = predictDrag(resolution.menu, session.state, {
+  slots: [9, 10, 11],
+  mouse: 'left',
+  distribution: 'even',
+})
+
+click.changedSlots   // post-state changed slots, sorted, including emptied slots
+click.cursorItem     // post-state cursor (null for server-authoritative predictions)
+drag.drag?.steps     // start/add/end window_click buttons for the full drag
+```
+
+`predictClick` accepts mode names (`pickup`, `quickMove`, `swap`, `clone`, `throw`, `drag`,
+`pickupAll`) or numeric vanilla modes `0`–`6`. Prediction defaults to `auto`: exact when the menu
+is fully modelled, otherwise `prediction: 'server'` with `changedSlots: []` and `cursorItem: null`.
+Pass `prediction: 'exact'` to throw `PredictionUnavailableError` instead of falling back.
+
+Known layouts include the player inventory (45 slots on 1.8, 46 with offhand on 1.9+), generic
+storage, hopper, dispenser/dropper, shulker box, crafter, and the standard crafting/furnace/anvil/
+brewing/enchanting/grindstone/loom/cartography/stonecutter/smithing/merchant/lectern menus. Unknown
+or mismatched windows fall back to the observed slot count, a top/player split, and
+`UNKNOWN_MENU_LAYOUT` or `MENU_SLOT_COUNT_MISMATCH` warnings.
+
+Creative `clone`, throws and `pickupAll` are exported as pure predictions today; the semantic action
+plan wrapper that commits them to a session lands in the next milestone.
+
 ## Target quick start
 
 ```ts
