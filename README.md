@@ -235,6 +235,44 @@ Matchers support name, direction, window/slot/mode/button, action ids, state-id 
 Clientbound packets pass through untouched unless `allowClientbound: true`. `mode: 'dry-run'`
 returns the plan without updating stats.
 
+## Journals, replay, and audit
+
+Journals are append-only JSONL (`schemas/journal.schema.json`) with monotonically increasing `seq`,
+virtual timestamps, optional gzip, optional base64 raw packets, and a SHA-256 `end` checksum.
+
+```ts
+import { JournalWriter, replayJournal, auditJournal, MemoryPacketSink } from 'packet-mutator'
+
+const writer = new JournalWriter({ file: 'session.jsonl.gz', profile, includeRaw: true })
+writer.header({ menu: 'minecraft:inventory' })
+writer.snapshot(session.serverState)
+writer.action(plan)
+for (const intent of plan.intents) writer.packet(intentToEnvelope(intent), { actionId: plan.id })
+await writer.close()
+
+const sink = new MemoryPacketSink()
+const report = await replayJournal('session.jsonl.gz', {
+  profile,
+  sink,
+  mode: 'wire', // 'recorded' | 'wire' | 'semantic'
+  mutations: [builtinMutations.duplicate({ count: 2 })],
+  strict: true,
+})
+
+const audit = await auditJournal('session.jsonl.gz', { profile })
+```
+
+`recorded` replays the exact captured bytes, `wire` re-encodes through the mutation pipeline, and
+`semantic` also drives a session to verify predictions against server updates. Replay is
+deterministic: the same journal, rules, and seed produce byte-identical output. Reports include
+emitted/skipped counts, divergences, and findings (truncation, checksum mismatches, version drift).
+
+`auditWindow` checks snapshot/menu structure and items; `auditPacket` checks schema, era identifiers,
+mode/button combinations, drag slots, changed-slot locations, legacy item policy, and hashed slots;
+`auditJournal` adds cross-record checks (sequence gaps, missing confirmations, rejected
+transactions, stale state IDs, broken drags, prediction divergence, and changedSlots/cursor
+mismatches). `strict: true` turns warnings into failures for CI.
+
 ## Target quick start
 
 ```ts

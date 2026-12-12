@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://packet-mutator.dev/schemas/journal.schema.json",
+  "title": "packet-mutator journal record (JSONL, one object per line)",
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": {
+      "enum": ["header", "snapshot", "action", "packet", "mutation", "annotation", "end"]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "header" } } },
+      "then": {
+        "required": ["schemaVersion", "library", "minecraftVersion", "protocolVersion", "createdAt"],
+        "properties": {
+          "schemaVersion": { "const": 1 },
+          "library": { "type": "string" },
+          "minecraftVersion": { "type": "string" },
+          "protocolVersion": { "type": "integer" },
+          "createdAt": { "type": "string" },
+          "menu": { "type": "string" },
+          "metadata": { "type": "object" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "snapshot" } } },
+      "then": {
+        "required": ["seq", "at", "windowId", "menuType", "slotCount", "cursor", "gameMode", "slots"],
+        "properties": {
+          "windowId": { "type": "integer" },
+          "menuType": { "type": "string" },
+          "slotCount": { "type": "integer", "minimum": 0 },
+          "stateId": { "type": "integer" },
+          "actionId": { "type": "integer" },
+          "cursor": true,
+          "gameMode": { "type": "string" },
+          "selectedHotbar": { "type": "integer", "minimum": 0, "maximum": 8 },
+          "slots": { "type": "array" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "action" } } },
+      "then": {
+        "required": ["seq", "at", "actionId", "action", "packetSeqs"],
+        "properties": {
+          "actionId": { "type": "string" },
+          "action": { "type": "object" },
+          "packetSeqs": { "type": "array", "items": { "type": "integer" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "packet" } } },
+      "then": {
+        "required": ["seq", "at", "direction", "name", "params"],
+        "properties": {
+          "direction": { "enum": ["serverbound", "clientbound"] },
+          "name": { "type": "string" },
+          "params": { "type": "object" },
+          "raw": { "type": "string", "contentEncoding": "base64" },
+          "origin": { "enum": ["observed", "synthetic", "mutation"] },
+          "actionId": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "mutation" } } },
+      "then": {
+        "required": ["seq", "at", "ruleId", "targetSeq", "before", "after"],
+        "properties": {
+          "ruleId": { "type": "string" },
+          "targetSeq": { "type": "integer" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "annotation" } } },
+      "then": {
+        "required": ["seq", "at", "message"],
+        "properties": { "message": { "type": "string" } }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "end" } } },
+      "then": {
+        "required": ["seq", "packetCount", "actionCount", "sha256"],
+        "properties": {
+          "packetCount": { "type": "integer", "minimum": 0 },
+          "actionCount": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "type": { "enum": ["snapshot", "action", "packet", "mutation", "annotation", "end"] } }
+      },
+      "then": {
+        "properties": {
+          "seq": { "type": "integer", "minimum": 0 },
+          "at": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  ]
+}

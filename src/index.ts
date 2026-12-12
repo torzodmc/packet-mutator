@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0'
+export { LIBRARY_VERSION as VERSION } from './util/version.js'
 
 export {
   PacketMutatorError,
@@ -24,3 +24,6 @@ export * from './state/index.js'
 export * from './menu/index.js'
 export * from './actions/index.js'
 export * from './mutation/index.js'
+export * from './journal/index.js'
+export * from './audit/index.js'
+export * from './adapters/index.js'

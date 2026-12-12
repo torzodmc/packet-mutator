@@ -30,3 +30,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `plan.mutations()` now applies rules to plans. Adds the JSON rule loader
   (`schemas/proxy-rules.schema.json`) and the pure proxy `RuleEngine` with dry-run, tracing, and
   stats (M5).
+- JSONL journal writer/reader with gzip, base64 raw packets, streaming limits, and SHA-256 end
+  checksums (`schemas/journal.schema.json`); deterministic replay in recorded/wire/semantic modes
+  with mutations, filters, pacing, and divergence reports; window, packet, and journal audits with
+  the finding codes from the plan; and a `MemoryPacketSink` for captures (M6).
