@@ -34,3 +34,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   checksums (`schemas/journal.schema.json`); deterministic replay in recorded/wire/semantic modes
   with mutations, filters, pacing, and divergence reports; window, packet, and journal audits with
   the finding codes from the plan; and a `MemoryPacketSink` for captures (M6).
+- Transport adapters for node-minecraft-protocol clients and Mineflayer bots (queue-backed sends,
+  raw writes, automatic transaction replies, clean `dispose()`), memory sink/source helpers, a fake
+  client harness, and runnable examples. Differential tests compare `window_click` params with real
+  Mineflayer bots for modes 0–4 across eight versions and cover the mode 5/6 gap (M7).

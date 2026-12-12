@@ -1,1 +1,6 @@
-export { MemoryPacketSink } from './memory.js'
+export { MemoryPacketSink, MemoryPacketSource, createMemorySink, createMemorySource } from './memory.js'
+export { MinecraftProtocolAdapter, createMinecraftProtocolAdapter } from './client.js'
+export type { ClientAdapterOptions } from './client.js'
+export { createMineflayerAdapter } from './mineflayer.js'
+export type { MineflayerAdapterOptions } from './mineflayer.js'
+export type { MineflayerBotLike, PacketSource, ProtocolClient } from './types.js'

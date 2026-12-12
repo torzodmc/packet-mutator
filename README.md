@@ -273,6 +273,34 @@ mode/button combinations, drag slots, changed-slot locations, legacy item policy
 transactions, stale state IDs, broken drags, prediction divergence, and changedSlots/cursor
 mismatches). `strict: true` turns warnings into failures for CI.
 
+## Adapters
+
+The library owns no sockets. Adapters bridge a transport to a session and the action queue:
+
+```ts
+import { createMineflayerAdapter, createMinecraftProtocolAdapter } from 'packet-mutator'
+
+// Mineflayer: uses bot._client.write and inbound `packet` events.
+const adapter = createMineflayerAdapter(bot, { profile: createProfile(bot.version) })
+adapter.send(adapter.session.shiftClick(36)) // queued; writes window_click when dispatched
+
+// node-minecraft-protocol: same adapter, any client with write/on('packet').
+const nmp = createMinecraftProtocolAdapter(client, { profile })
+nmp.sendNow(nmp.session.drag({ slots: [9, 10, 11], mouse: 'left' }))
+nmp.sendEncoded(encoded) // uses writeRaw when available, so mutated bytes go out verbatim
+```
+
+Inbound packets update the session and legacy transaction acknowledgements are answered
+automatically. Adapters never monkey-patch global state; `dispose()` removes every listener they
+added. Do not mix `bot.clickWindow` with an active adapter session — both would drive the same
+server window. `createMemorySink()`/`createMemorySource()` cover tests and replay.
+
+Runnable examples live in [`examples/`](./examples/README.md): basic clicks, drag/double-click,
+journal replay with mutations, proxy rules, and a Mineflayer bot. `test/differential` compares our
+`window_click` params against real Mineflayer bots on a fake protocol client for modes 0–4 across
+1.8.8, 1.12.2, 1.16.5, 1.17, 1.17.1, 1.20.4, 1.20.6, and 1.21.4, and pins the mode 5/6 capability
+gap this library fills (`assert.ok(false, 'unimplemented')` in prismarine-windows).
+
 ## Target quick start
 
 ```ts
