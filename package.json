@@ -36,6 +36,8 @@
     "dist",
     "schemas",
     "docs",
+    "!docs/api",
+    "!release",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
