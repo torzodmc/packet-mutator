@@ -7,9 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Changed
+
+- Removed the internal implementation plan from the repository and README; the product
+  documentation now lives entirely in `docs/`.
+
+## [0.1.0] - 2026-12-13
+
 ### Added
 
-- Initial implementation plan (`IMPLEMENTATION_PLAN.md`).
 - Project scaffolding: TypeScript build, Vitest, ESLint, Prettier, CI.
 - Version profiles, packet maps/aliases, framed codec with strict validation, and the canonical item
   model (M1).

@@ -8,7 +8,7 @@ drop, close) into version-exact packets, predicts `changedSlots`/`cursorItem`, a
 deterministic mutation, journal, and audit toolkit.
 
 It is **not** a proxy, a recorder, or a bot framework. It owns no socket, auth, encryption, or
-compression. See [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for the full design.
+compression. See [the architecture guide](./docs/architecture.md) for the design and module layout.
 
 > **Status: v0.1.0.** Milestones M0–M8 are implemented: profiles/codec, state tracking, menu
 > prediction, semantic actions, mutation rules, journals/replay/audit, adapters, and fixtures.
