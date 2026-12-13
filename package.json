@@ -55,8 +55,9 @@
     "coverage": "vitest run --coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run typecheck:examples",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run typecheck:examples && npm run typecheck:tools",
     "typecheck:examples": "tsc -p tsconfig.examples.json",
+    "typecheck:tools": "tsc -p tsconfig.tools.json",
     "test:differential": "vitest run test/differential",
     "docs:api": "typedoc"
   },

@@ -49,6 +49,9 @@ data is replaced by a CRC32C hash of the component's codec value. Until the full
 (v0.2), items with a non-empty component patch are sent in **safe mode**: `changedSlots: []` and
 `cursorItem: null`. That is protocol-valid; the server applies the click and sends corrections.
 
+**Exact click prediction is proven through 1.21.4.** On 1.21.5+ the action layer is safe-mode /
+observational until a tested `ComponentHasher` ships.
+
 ## Install
 
 Not yet published to npm. Install from GitHub once a release exists:
@@ -59,7 +62,8 @@ npm install github:torzodmc/packet-mutator
 
 ## Window state tracker
 
-The session tracker ships today; semantic actions build on it in the next milestone.
+The session tracker ships today; semantic actions (click, drag, swap, drop) build on it. See
+[docs/actions.md](./docs/actions.md).
 
 ```ts
 import { createProfile, createSession } from 'packet-mutator'

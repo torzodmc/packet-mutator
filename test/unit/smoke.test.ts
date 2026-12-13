@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -6,9 +7,13 @@ import {
   VERSION,
 } from '../../src/index.js'
 
+const packageJson = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+) as { version: string }
+
 describe('package scaffolding', () => {
-  it('exposes a version', () => {
-    expect(VERSION).toBe('0.1.0')
+  it('exposes the package version', () => {
+    expect(VERSION).toBe(packageJson.version)
   })
 
   it('exposes typed errors with stable codes and JSON output', () => {
