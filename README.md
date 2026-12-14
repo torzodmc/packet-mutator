@@ -170,6 +170,24 @@ configured. Every intent is validated before it can be encoded or sent.
 opt into `closeAction: 'outside_click_then_packet'`. `sendRaw` accepts any version-shaped packet,
 optionally with `predict: true` (window clicks) or an explicit `StatePatch`.
 
+### Canonical suite/1 click intents
+
+`toClickIntent(plan, { sessionId, at })` converts a single-packet click plan into the cross-tool
+`suite.click/1` record. Exact plans keep their simulated changed slots and cursor; server-
+authoritative plans become `safe` with the documented empty prediction. `toClickInput(intent)` is
+the reverse boundary for a mode-0 pickup click and rejects drags, non-pickup modes, and `none`
+predictions instead of guessing.
+
+```ts
+import { toClickInput, toClickIntent } from 'packet-mutator'
+
+const intent = toClickIntent(session.click({ slot: 36 }), {
+  sessionId: 'session-1',
+  at: Date.now() - sessionStartedAt,
+})
+const input = toClickInput(intent) // { slot: 36, button: 0, prediction: 'exact' }
+```
+
 ### Action queue
 
 `createActionQueue(session)` serializes plans: at most one unconfirmed action in flight by default,
