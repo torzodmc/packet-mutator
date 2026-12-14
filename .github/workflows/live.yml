@@ -37,7 +37,9 @@ jobs:
           TYPE: 'VANILLA'
           ONLINE_MODE: 'FALSE'
           MEMORY: '1G'
-          OPS: 'packet_mutator'
+          # Offline-mode UUID for "OfflinePlayer:packet_mutator". Using the
+          # username makes recent images fail while resolving it via PlayerDB.
+          OPS: '90cac97b-f82e-3e15-8a87-668393ce919c'
         ports:
           - 25565:25565
     steps:
