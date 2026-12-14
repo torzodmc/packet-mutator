@@ -51,6 +51,8 @@ plans allocate sequential transaction action numbers per step.
 - **1.17:** `changedSlots` and `cursorItem`, no `stateId`.
 - **1.17.1+:** adds `stateId` (defaulting to 0 until the first update).
 - **1.21.5+:** hashed slots; safe mode (`[]`, `null`) unless a `ComponentHasher` is configured.
+  Safe-mode plans have `prediction: 'server'` and an empty `expected` patch even when a semantic
+  simulation is available, because the wire packet cannot carry that prediction.
 
 `close()` defaults to `packet_only`; legacy sessions can set `closeAction:
 'outside_click_then_packet'`, and `dropCursorFirst: true` is available on both.

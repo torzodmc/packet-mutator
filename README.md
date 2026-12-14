@@ -164,7 +164,8 @@ Available verbs: `click`, `shiftClick`, `swapWithHotbar`, `swapWithOffhand`, `cl
 Legacy packets carry the next transaction action number and the clicked item; 1.17+ packets carry
 `changedSlots`/`cursorItem`; 1.17.1+ adds `stateId`. On 1.21.5+ the default is the documented
 hashed-click safe mode (empty `changedSlots`, null `cursorItem`) unless a `ComponentHasher` is
-configured. Every intent is validated before it can be encoded or sent.
+configured. Without a hasher these plans are server-authoritative (`plan.prediction === 'server'`),
+not exact. Every intent is validated before it can be encoded or sent.
 
 `close()` sends `close_window` and returns to the player inventory on commit; legacy sessions can
 opt into `closeAction: 'outside_click_then_packet'`. `sendRaw` accepts any version-shaped packet,

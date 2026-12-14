@@ -112,6 +112,17 @@ describe('suite/1 click adapter', () => {
     ).toThrow(/sendable prediction/)
   })
 
+  it('reports safe prediction for 1.21.5+ hashed clicks without a hasher', () => {
+    const plan = sessionFor('1.21.11', { entries: { 36: stone(5) } }).click({ slot: 36 })
+    const intent = toClickIntent(plan, options)
+    expect(intent.prediction.kind).toBe('safe')
+    expect(intent.prediction.basis).toBe('none')
+    expect(intent.prediction.changedSlots).toEqual([])
+    expect(intent.prediction.cursorItem).toBeNull()
+    expect(intent.prediction.warnings.join('\n')).toMatch(/HASHED_CLICK_SAFE_MODE/)
+    expect(toClickInput(intent).prediction).toBe('server')
+  })
+
   it('rejects invalid canonical envelopes', () => {
     const intent = toClickIntent(sessionFor('1.21.4', { entries: { 36: stone(5) } }).click({ slot: 36 }), options)
     expect(() => toClickInput({ ...intent, v: 'suite.click/2' as never })).toThrow(PacketValidationError)

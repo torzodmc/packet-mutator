@@ -57,7 +57,9 @@ gaps; `UnsupportedVersionError` is thrown when a profile cannot be built.
 
 Component-hash computation (CRC32C over serialized component patches) is not implemented in v0.1.
 By default, hashed-era plans send `changedSlots: []` and `cursorItem: null` with the
-`HASHED_CLICK_SAFE_MODE` warning — a legal, conservative packet. Supply a `ComponentHasher`
+`HASHED_CLICK_SAFE_MODE` warning — a legal, conservative packet. Because that packet cannot carry
+the simulated slot diff, `plan.prediction` is `server` and `plan.expected` is empty; suite/1 click
+intents report `prediction.kind: 'safe'`, never `exact`. Supply a `ComponentHasher`
 (`createSession({ hasher })`) to emit exact hashed slots instead; `capabilities.exactHashedComponents`
 reports `false` when no hasher is available. Full HashOps support is tracked as **M9 / v0.2**.
 

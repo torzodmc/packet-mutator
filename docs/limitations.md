@@ -3,8 +3,10 @@
 ## M9 (v0.2): full hashed components
 
 1.21.5+ click packets hash item components with CRC32C HashOps. v0.1 ships a documented safe mode
-(empty `changedSlots`, null `cursorItem`) plus the `ComponentHasher` hook. Exact client-side hashing
-of every component type, including registry-backed HashOps context, is deferred to v0.2.
+(empty `changedSlots`, null `cursorItem`) plus the `ComponentHasher` hook. Without a hasher, plans
+are server-authoritative (`plan.prediction === 'server'`); the semantic simulation is not presented
+as an exact wire prediction. Exact client-side hashing of every component type, including
+registry-backed HashOps context, is deferred to v0.2.
 
 ## Special-menu prediction
 

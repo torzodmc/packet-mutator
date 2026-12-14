@@ -168,10 +168,14 @@ describe('semantic click plans', () => {
     expect(session.apply(confirmWindowItems(session)).settled).toHaveLength(1)
   })
 
-  it('uses the documented 1.21.5 hashed safe mode by default', () => {
+  it('uses the documented 1.21.5 hashed safe mode and refuses to claim exact prediction', () => {
     const session = sessionFor('1.21.5', { entries: { 36: stone(2) } })
     const plan = session.click({ slot: 36 })
-    expect(plan.prediction).toBe('exact')
+    // The semantic simulation is available on the plan, but without a
+    // ComponentHasher the wire packet cannot carry it. The plan is therefore
+    // server-authoritative, not exact.
+    expect(plan.prediction).toBe('server')
+    expect(plan.expected).toEqual({})
     expect(plan.intents[0]?.params.changedSlots).toEqual([])
     expect(plan.intents[0]?.params.cursorItem).toBeNull()
     expect(plan.warnings.map((warning) => warning.code)).toContain('HASHED_CLICK_SAFE_MODE')
@@ -179,14 +183,16 @@ describe('semantic click plans', () => {
     // Safe-mode packets are still valid and encodable.
     const codec = createCodec(session.profile)
     expect(() => plan.encode(codec)).not.toThrow()
+    expect(plan.commit().confirmation).toBe('update')
   })
 
-  it('encodes hashed slots when a component hasher is configured', () => {
+  it('encodes hashed slots and stays exact when a component hasher is configured', () => {
     const session = sessionFor('1.21.5', {
       entries: { 36: stone(2) },
       hasher: { hash: () => 1234 },
     })
     const plan = session.click({ slot: 36 })
+    expect(plan.prediction).toBe('exact')
     expect(plan.intents[0]?.params.changedSlots).toEqual([{ location: 36, item: null }])
     expect(plan.intents[0]?.params.cursorItem).toEqual({
       itemId: 1,

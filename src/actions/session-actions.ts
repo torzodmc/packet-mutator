@@ -107,8 +107,17 @@ function buildClickPlan(
   const id = session.allocatePlanId()
   const steps = stepsFor(prediction, input)
   const legacyIds = peekLegacyActionIds(session, steps.length)
-  const exact = prediction.prediction === 'exact'
+  // 1.21.5+ click slots are component hashes. Without a ComponentHasher the
+  // wire encoding falls back to the documented safe mode (empty changedSlots,
+  // null cursorItem), so the plan must not claim an exact prediction: the
+  // server, not the simulator, decides the resulting slot contents.
+  const hashedSafe =
+    prediction.prediction === 'exact' &&
+    profile.features.hashedClick &&
+    session.componentHasher === undefined
+  const exact = prediction.prediction === 'exact' && !hashedSafe
   const expected: StatePatch = exact ? diffSnapshots(before, prediction.after) : {}
+  const planPrediction: 'exact' | 'server' = exact ? 'exact' : 'server'
 
   const warnings: ActionWarning[] = [...warningsFrom(prediction)]
   const intents: PacketIntent[] = steps.map((step, index) => {
@@ -158,7 +167,7 @@ function buildClickPlan(
     intents,
     expected,
     requiresConfirmation: true,
-    prediction: prediction.prediction,
+    prediction: planPrediction,
     warnings: dedupeWarnings(warnings),
     ...(lastLegacyId === undefined ? {} : { legacyActionId: lastLegacyId }),
     click: prediction,
