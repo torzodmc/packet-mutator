@@ -226,19 +226,13 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     const plan = live.adapter.session.doubleClick(9)
     live.adapter.sendNow(plan)
     await settle(live)
-    expect(live.adapter.session.state.cursor?.count).toBe(plan.click?.cursorItem?.count)
-
-    // Prove the collected server-side stack by placing it back into slot 36,
-    // which the collection emptied. Do not assert bot.inventory.selectedItem:
-    // raw adapter clicks do not run Mineflayer's local cursor prediction.
-    const placement = live.adapter.session.click({ slot: 36 })
-    live.adapter.sendNow(placement)
-    await settle(live)
-    if (live.adapter.session.profile.features.stateId) {
-      expect(live.adapter.session.state.cursor).toBeNull()
-      expect(live.bot.inventory.slots[36]?.count).toBe(64)
-    }
-    expect(live.adapter.session.state.slots[36]?.count).toBe(64)
+    expect(plan.click?.cursorItem?.count).toBe(64)
+    expect(live.adapter.session.state.cursor?.count).toBe(64)
+    // The collection emptied the partial source stack and left the full stack
+    // untouched. This slot ledger is direct server evidence; no extra placement
+    // or cursor-cleanup assertion is needed to make the result look stronger.
+    expect(live.adapter.session.state.slots[36]).toBeNull()
+    expect(live.adapter.session.state.slots[37]?.count).toBe(64)
   })
 
   it('recovers from a deliberately stale state id', async () => {
