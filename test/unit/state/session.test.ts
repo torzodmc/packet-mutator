@@ -347,6 +347,37 @@ describe('state ID flow', () => {
     expect(session.state.slots[37]).toMatchObject({ itemId: 1, count: 1 })
   })
 
+  it('settles a predicted cursor when matching slots arrive without a cursor echo', () => {
+    const session = sessionFor('1.20.4', { 36: stone(64) })
+    session.apply(
+      packet('window_items', {
+        windowId: 0,
+        stateId: 5,
+        items: rawWindow('1.20.4', { 36: 64 }),
+        carriedItem: emptySlot('1.20.4'),
+      }),
+    )
+
+    const action = session.commitAction({
+      expected: { slots: [{ slot: 36, item: null }], cursor: stone(64) },
+    })
+    const result = session.apply(
+      packet('set_slot', {
+        windowId: 0,
+        stateId: 6,
+        slot: 36,
+        item: emptySlot('1.20.4'),
+      }),
+    )
+
+    expect(result.settled.map((entry) => entry.id)).toEqual([action.id])
+    expect(session.pending).toHaveLength(0)
+    expect(session.state.cursor).toEqual(stone(64))
+    // No cursor packet arrived; the server snapshot remains authoritative for
+    // what was actually observed while the client prediction stays visible.
+    expect(session.serverState.cursor).toBeNull()
+  })
+
   it('resyncs and adopts content when the server sends a stale state ID', () => {
     const session = sessionFor('1.20.4')
     session.apply(

@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Hashed-safe 1.21.5+ plans no longer claim exact prediction without a `ComponentHasher`; their
+  suite/1 intents are `safe` and their expected patch is empty.
+- Exact modern clicks commit optimistically instead of hanging when vanilla sends no confirmation
+  for a correct prediction. Raw predicted clicks can also settle on matching changed slots without
+  requiring a cursor echo that vanilla does not send.
+- The live matrix uses the test bot's offline UUID, Java 25 for 26.1, cursor-safe test isolation,
+  and an authoritative resync oracle for actions that produce no immediate server packet.
+
 ## [0.1.1] - 2026-12-13
 
 ### Changed

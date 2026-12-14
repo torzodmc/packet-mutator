@@ -34,7 +34,7 @@ describe('suite/1 click adapter', () => {
         basis: 'simulated',
         warnings: [],
       },
-      requireSettlement: true,
+      requireSettlement: false,
     })
     expect(intent.actionId).toBeUndefined()
 

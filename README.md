@@ -154,9 +154,9 @@ plan.prediction     // 'exact' | 'server'
 const codec = createCodec(session.profile)
 const wire = plan.encode(codec) // encode without touching session state (replay-friendly)
 
-plan.commit()                    // apply prediction + track confirmation
-session.apply(serverPacket)      // settles/rejects the pending action
-plan.rollback()                  // or abandon it, restoring the predicted state
+plan.commit()                    // apply prediction; legacy/safe actions track confirmation
+session.apply(serverPacket)      // settle pending actions and adopt any correction
+plan.rollback()                  // abandon a pending action, restoring server-backed state
 ```
 
 Available verbs: `click`, `shiftClick`, `swapWithHotbar`, `swapWithOffhand`, `clone` (creative),
@@ -165,7 +165,9 @@ Legacy packets carry the next transaction action number and the clicked item; 1.
 `changedSlots`/`cursorItem`; 1.17.1+ adds `stateId`. On 1.21.5+ the default is the documented
 hashed-click safe mode (empty `changedSlots`, null `cursorItem`) unless a `ComponentHasher` is
 configured. Without a hasher these plans are server-authoritative (`plan.prediction === 'server'`),
-not exact. Every intent is validated before it can be encoded or sent.
+not exact. Exact modern clicks commit optimistically because a matching prediction may produce no
+server echo; legacy transactions and safe/server-authoritative clicks stay pending. Every intent is
+validated before it can be encoded or sent.
 
 `close()` sends `close_window` and returns to the player inventory on commit; legacy sessions can
 opt into `closeAction: 'outside_click_then_packet'`. `sendRaw` accepts any version-shaped packet,

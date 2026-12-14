@@ -50,20 +50,24 @@ describe('semantic click plans', () => {
 
     const pending = plan.commit()
     expect(pending.planId).toBe(plan.id)
-    expect(pending.confirmation).toBe('update')
+    expect(pending.confirmation).toBe('immediate')
+    expect(pending.status).toBe('settled')
     expect(session.state.slots[36]).toBeNull()
     expect(session.state.cursor).toEqual(stone(5))
-    expect(session.pending).toHaveLength(1)
+    expect(session.pending).toEqual([])
     expect(plan.committed).toBe(true)
     expect(plan.commit().id).toBe(pending.id)
 
+    // Vanilla may send no packet when the exact prediction already agrees.
+    // A later full update is still accepted as authoritative, but there is no
+    // synthetic pending action left to settle.
     const settled = session.apply(confirmWindowItems(session))
-    expect(settled.settled.map((action) => action.planId)).toEqual([plan.id])
+    expect(settled.settled).toEqual([])
     expect(session.pending).toEqual([])
   })
 
-  it('rolls a committed plan back to the pre-action state', () => {
-    const session = sessionFor('1.20.4', { entries: { 36: stone(5) } })
+  it('rolls a committed legacy plan back to the pre-action state', () => {
+    const session = sessionFor('1.8.8', { entries: { 36: stone(5) } })
     const plan = session.click({ slot: 36 })
     plan.commit()
     expect(session.state.cursor).toEqual(stone(5))
@@ -77,8 +81,8 @@ describe('semantic click plans', () => {
     expect(plan.rollback()).toBeUndefined()
   })
 
-  it('keeps later predictions when an earlier action is rolled back', () => {
-    const session = sessionFor('1.20.4', { entries: { 36: stone(5), 37: dirt(3) } })
+  it('keeps later predictions when an earlier legacy action is rolled back', () => {
+    const session = sessionFor('1.8.8', { entries: { 36: stone(5), 37: dirt(3) } })
     const first = session.click({ slot: 36 })
     first.commit()
     // The second click swaps the carried stone with the dirt in slot 37.
@@ -303,7 +307,7 @@ describe('drag plans', () => {
     expect(session.state.slots[10]).toEqual(stone(3))
     expect(session.state.slots[11]).toEqual(stone(3))
     expect(session.state.cursor).toEqual(stone(1))
-    expect(session.pending).toHaveLength(1)
+    expect(session.pending).toEqual([])
   })
 
   it('assigns sequential legacy action numbers to drag steps', () => {
@@ -476,7 +480,7 @@ describe('plan mutation rules', () => {
 
     mutated.commit()
     expect(session.state.cursor).toEqual(stone(2))
-    expect(session.pending).toHaveLength(1)
+    expect(session.pending).toEqual([])
   })
 
   it('turns a fully dropped plan into a no-op', () => {

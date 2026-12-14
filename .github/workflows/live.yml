@@ -27,7 +27,7 @@ jobs:
           - { version: '1.21.4', image: 'itzg/minecraft-server:java21', nightly: true }
           - { version: '1.21.8', image: 'itzg/minecraft-server:java21' }
           - { version: '1.21.11', image: 'itzg/minecraft-server:java21', nightly: true }
-          - { version: '26.1', image: 'itzg/minecraft-server:java21', nightly: true }
+          - { version: '26.1', image: 'itzg/minecraft-server:java25', nightly: true }
     services:
       mc:
         image: ${{ matrix.image }}

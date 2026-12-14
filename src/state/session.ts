@@ -182,7 +182,13 @@ function isFullyConfirmed(record: PendingRecord): boolean {
   for (const slot of record.expectedSlots) {
     if (!record.confirmedSlots.has(slot)) return false
   }
-  if (record.expectedCursor && !record.confirmedCursor) return false
+  // Vanilla does not echo a correct predicted cursor after an ordinary click.
+  // Once every changed slot matches, acceptance of those slot updates also
+  // accepts the click's cursor prediction. Cursor-only actions still need an
+  // explicit update, and any explicit mismatch is rejected by reconcile().
+  if (record.expectedCursor && !record.confirmedCursor && record.expectedSlots.size === 0) {
+    return false
+  }
   if (record.expectedHotbar && !record.confirmedHotbar) return false
   return true
 }

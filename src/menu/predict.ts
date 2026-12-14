@@ -677,6 +677,9 @@ function applyPickupAll(
   if (cursor === null) return
 
   const clicked = sim.slots[slot] ?? null
+  // Counter-intuitive but verified against AbstractContainerMenu#clicked:
+  // PICKUP_ALL returns early when the clicked slot has a pickup-able item.
+  // An empty clicked slot (or one that denies pickup) starts the collection.
   if (clicked !== null && ctx.mayPickup(slot, clicked)) return
 
   const max = ctx.itemMax(cursor)

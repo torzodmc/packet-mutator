@@ -37,6 +37,17 @@ async function expectInSync(live: LiveBot): Promise<void> {
 
 async function settle(live: LiveBot): Promise<void> {
   await waitFor(() => live.adapter.session.pending.length === 0, 'actions to settle')
+
+  if (live.adapter.session.profile.features.stateId) {
+    // A correct exact modern click may produce no server packet. Force a full
+    // authoritative resync with a harmless click on the empty crafting-output
+    // slot and a deliberately stale state ID. This also updates Mineflayer's
+    // own model, whose prediction the adapter deliberately bypasses.
+    live.adapter.sendNow(
+      live.adapter.session.click({ slot: 0 }).mutations(builtinMutations.setStateId(0)),
+    )
+    await waitFor(() => live.adapter.session.pending.length === 0, 'forced resync to settle')
+  }
   await expectInSync(live)
 }
 
@@ -52,7 +63,19 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
   })
 
   beforeEach(async () => {
+    // `/clear` does not reliably clear the carried cursor stack, and the local
+    // session can already be stale about that stack. Always send an outside
+    // drop: it is a no-op for an empty server cursor and clears a hidden one.
+    live.adapter.sendNow(live.adapter.session.dropCursor({ amount: 'stack' }))
+    await settle(live)
+    await waitFor(() => live.adapter.session.state.cursor === null, 'cursor cleared')
+
+    // Drop tests and cursor cleanup leave entities that a later bot can pick
+    // up. Remove them on both sides of /clear before taking the fixture snapshot.
+    live.bot.chat('/kill @e[type=item]')
     await clearInventory(live.bot)
+    live.bot.chat('/kill @e[type=item]')
+    await new Promise((resolve) => setTimeout(resolve, 100))
     syncFromBot(live)
   }, 30_000)
 
@@ -62,7 +85,15 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     live.adapter.sendNow(live.adapter.session.click({ slot: 36 }))
     await settle(live)
     expect(live.adapter.session.state.cursor?.count).toBe(64)
-    expect(live.bot.inventory.selectedItem?.count).toBe(64)
+
+    // The adapter deliberately bypasses Mineflayer's own cursor prediction.
+    // Place the stack back and assert the server-updated slot instead of
+    // Mineflayer's untouched selectedItem.
+    live.adapter.sendNow(live.adapter.session.click({ slot: 36 }))
+    await settle(live)
+    expect(live.adapter.session.state.cursor).toBeNull()
+    expect(live.adapter.session.state.slots[36]?.count).toBe(64)
+    expect(live.bot.inventory.slots[36]?.count).toBe(64)
   })
 
   it('shift-clicks a stack from the hotbar into the main inventory', async () => {
@@ -135,7 +166,15 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     live.adapter.sendNow(plan)
     await settle(live)
     expect(live.adapter.session.state.cursor?.count).toBe(plan.click?.cursorItem?.count)
-    expect(live.bot.inventory.selectedItem?.count).toBe(plan.click?.cursorItem?.count)
+
+    // Prove the collected server-side stack by placing it into an empty slot.
+    // Do not assert bot.inventory.selectedItem: raw adapter clicks do not run
+    // Mineflayer's local cursor prediction.
+    live.adapter.sendNow(live.adapter.session.click({ slot: 9 }))
+    await settle(live)
+    expect(live.adapter.session.state.cursor).toBeNull()
+    expect(live.adapter.session.state.slots[9]?.count).toBe(64)
+    expect(live.bot.inventory.slots[9]?.count).toBe(64)
   })
 
   it('recovers from a deliberately stale state id', async () => {

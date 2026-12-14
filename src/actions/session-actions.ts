@@ -166,7 +166,11 @@ function buildClickPlan(
     kind,
     intents,
     expected,
-    requiresConfirmation: true,
+    // Modern exact predictions are optimistic: when the server agrees with
+    // changedSlots/cursorItem it may send no confirmation packet at all.
+    // Legacy transactions and server-authoritative clicks still need pending
+    // confirmation. Later server corrections remain authoritative either way.
+    requiresConfirmation: !exact || profile.features.confirmation === 'transaction',
     prediction: planPrediction,
     warnings: dedupeWarnings(warnings),
     ...(lastLegacyId === undefined ? {} : { legacyActionId: lastLegacyId }),

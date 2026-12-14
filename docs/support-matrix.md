@@ -53,6 +53,10 @@ gaps; `UnsupportedVersionError` is thrown when a profile cannot be built.
   server-authoritative and reported with `UNKNOWN_MENU_LAYOUT`. Known menus whose observed slot
   count differs fall back with `MENU_SLOT_COUNT_MISMATCH`.
 
+Exact post-1.17 predictions commit optimistically: a correct prediction can legitimately produce no
+server packet. Legacy transaction actions and server-authoritative predictions wait for evidence;
+later corrections always replace the optimistic state.
+
 ## 1.21.5+ hashed clicks (safe mode)
 
 Component-hash computation (CRC32C over serialized component patches) is not implemented in v0.1.

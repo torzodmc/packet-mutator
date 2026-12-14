@@ -31,11 +31,28 @@ function settle(session: Session): void {
   session.apply(confirmWindowItems(session))
 }
 
+/** An exact raw click that explicitly requests pending confirmation. */
+function pendingClick(session: Session, slot: number): ActionPlan {
+  return session.sendRaw({
+    name: 'window_click',
+    predict: true,
+    params: {
+      windowId: session.windowId,
+      slot,
+      mouseButton: 0,
+      mode: 0,
+      stateId: session.stateId ?? 0,
+      changedSlots: [],
+      cursorItem: { present: false },
+    },
+  })
+}
+
 describe('action queue', () => {
   it('dispatches one plan at a time and waits for settlement', () => {
     const { session, queue, dispatched, settled } = setup()
-    const first = session.click({ slot: 36 })
-    const second = session.click({ slot: 37 })
+    const first = pendingClick(session, 36)
+    const second = pendingClick(session, 37)
 
     queue.enqueue(first)
     queue.enqueue(second)
@@ -58,7 +75,7 @@ describe('action queue', () => {
 
   it('treats a multi-packet drag as one in-flight action', () => {
     const clock = 0
-    const session = sessionFor('1.20.4', { cursor: stone(10) })
+    const session = sessionFor('1.8.8', { cursor: stone(10) })
     const queue = createActionQueue(session, { now: () => clock })
     const batches: number[] = []
     queue.on('dispatch', ({ plan }) => batches.push(plan.intents.length))
@@ -67,7 +84,11 @@ describe('action queue', () => {
     expect(batches).toEqual([5])
     expect(queue.inFlightCount).toBe(1)
 
-    settle(session)
+    session.apply({
+      direction: 'clientbound',
+      name: 'transaction',
+      params: { windowId: 0, action: 5, accepted: true },
+    })
     expect(queue.idle).toBe(true)
   })
 
@@ -75,7 +96,7 @@ describe('action queue', () => {
     const { session, queue, dispatched, settled } = setup()
     // Empty slot + empty cursor: an exact no-op with immediate confirmation.
     const noop = session.click({ slot: 20 })
-    const next = session.click({ slot: 36 })
+    const next = pendingClick(session, 36)
     queue.enqueue(noop)
     queue.enqueue(next)
 
@@ -86,7 +107,7 @@ describe('action queue', () => {
 
   it('times out unconfirmed actions and rolls them back', () => {
     const { session, queue, advance } = setup({ timeoutMs: 50 })
-    const plan = session.click({ slot: 36 })
+    const plan = pendingClick(session, 36)
     const timeouts: unknown[] = []
     queue.on('timeout', ({ error }) => timeouts.push(error))
 
@@ -107,8 +128,8 @@ describe('action queue', () => {
 
   it('continues with the next plan after a timeout', () => {
     const { session, queue, dispatched, advance } = setup({ timeoutMs: 10 })
-    const first = session.click({ slot: 36 })
-    const second = session.click({ slot: 37 })
+    const first = pendingClick(session, 36)
+    const second = pendingClick(session, 37)
     queue.enqueue(first)
     queue.enqueue(second)
     expect(dispatched).toHaveLength(1)
@@ -120,19 +141,19 @@ describe('action queue', () => {
 
   it('rejects queue overflow and duplicate plans', () => {
     const { session, queue } = setup({ maxQueue: 1 })
-    const first = session.click({ slot: 36 })
-    const second = session.click({ slot: 37 })
+    const first = pendingClick(session, 36)
+    const second = pendingClick(session, 37)
     queue.enqueue(first)
     queue.enqueue(second)
 
-    expect(() => queue.enqueue(session.click({ slot: 38 }))).toThrow(MutationLimitError)
+    expect(() => queue.enqueue(pendingClick(session, 38))).toThrow(MutationLimitError)
     expect(() => queue.enqueue(second)).toThrow(MutationLimitError)
   })
 
   it('cancels queued plans and rolls back in-flight ones', () => {
     const { session, queue } = setup()
-    const first = session.click({ slot: 36 })
-    const second = session.click({ slot: 37 })
+    const first = pendingClick(session, 36)
+    const second = pendingClick(session, 37)
     queue.enqueue(first)
     queue.enqueue(second)
 
