@@ -35,7 +35,7 @@ async function expectInSync(live: LiveBot): Promise<void> {
   }, 'client and server inventories to agree')
 }
 
-async function settle(live: LiveBot): Promise<void> {
+async function settle(live: LiveBot, forceLegacySync = false): Promise<void> {
   await waitFor(() => live.adapter.session.pending.length === 0, 'actions to settle')
 
   if (live.adapter.session.profile.features.stateId) {
@@ -47,11 +47,49 @@ async function settle(live: LiveBot): Promise<void> {
       live.adapter.session.click({ slot: 0 }).mutations(builtinMutations.setStateId(0)),
     )
     await waitFor(() => live.adapter.session.pending.length === 0, 'forced resync to settle')
-    await expectInSync(live)
+  } else if (forceLegacySync && live.adapter.session.profile.features.actionId) {
+    // Legacy servers answer an impossible action number with a rejected
+    // transaction followed by a full inventory refresh.
+    const resync = live.adapter.session.sendRaw({
+      name: 'window_click',
+      params: {
+        windowId: 0,
+        slot: 0,
+        mouseButton: 0,
+        mode: 0,
+        action: 0,
+        item: live.adapter.session.items.toNotch({ itemId: 2, count: 64 }, { scope: 'full' }),
+      },
+    })
+    // Do not commit the artificial action-0 packet: committing it would move
+    // the session's legacy action counter backward and poison the next click.
+    for (const intent of resync.intents) live.adapter.writeIntent(intent)
+    await waitFor(() => live.adapter.session.pending.length === 0, 'legacy resync to settle')
+  } else if (forceLegacySync) {
+    // 1.17 has neither state IDs nor transaction actions. Replace every remote
+    // slot prediction with a deliberately wrong item; the no-op click leaves
+    // server contents unchanged, so broadcastChanges corrects every mismatch
+    // and gives both models a complete authoritative refresh.
+    const wrong = live.adapter.session.items.toNotch({ itemId: 2, count: 64 }, { scope: 'click' })
+    const resync = live.adapter.session.sendRaw({
+      name: 'window_click',
+      params: {
+        windowId: 0,
+        slot: 0,
+        mouseButton: 0,
+        mode: 0,
+        changedSlots: live.adapter.session.state.slots.map((_, slot) => ({
+          location: slot,
+          item: wrong,
+        })),
+        cursorItem: wrong,
+      },
+    })
+    for (const intent of resync.intents) live.adapter.writeIntent(intent)
+    await waitFor(() => live.adapter.session.pending.length === 0, '1.17 resync to settle')
   }
-  // Pre-state-ID versions have no equivalent forced full resync. Legacy runs
-  // still require the server's transaction reply above; do not compare against
-  // Mineflayer's bypassed prediction model as though it were a server oracle.
+  if (!live.adapter.session.profile.features.stateId && !forceLegacySync) return
+  await expectInSync(live)
 }
 
 describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
@@ -69,15 +107,17 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     // First take an authoritative snapshot. If a cursor stack is present,
     // place it into an empty inventory slot: unlike a cursor-only outside drop,
     // that slot change always produces observable server evidence in safe mode.
-    await settle(live)
+    await settle(live, true)
     if (live.adapter.session.state.cursor !== null) {
       const emptySlot = live.adapter.session.state.slots.findIndex(
         (item, slot) => slot >= 9 && slot <= 44 && item === null,
       )
       if (emptySlot < 0) throw new Error('no empty player-inventory slot for cursor cleanup')
       live.adapter.sendNow(live.adapter.session.click({ slot: emptySlot }))
-      await settle(live)
-      await waitFor(() => live.adapter.session.state.cursor === null, 'cursor cleared')
+      await settle(live, true)
+      // Pre-1.17 full content has no carriedItem field, so a resync can leave
+      // the session's last server cursor stale. The placement above is already
+      // transaction-backed; do not gate the next fixture on that stale field.
     }
 
     // Drop tests and cursor cleanup leave entities that a later bot can pick
@@ -188,16 +228,17 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     await settle(live)
     expect(live.adapter.session.state.cursor?.count).toBe(plan.click?.cursorItem?.count)
 
-    // Prove the collected server-side stack by placing it into an empty slot.
-    // Do not assert bot.inventory.selectedItem: raw adapter clicks do not run
-    // Mineflayer's local cursor prediction.
-    live.adapter.sendNow(live.adapter.session.click({ slot: 9 }))
+    // Prove the collected server-side stack by placing it back into slot 36,
+    // which the collection emptied. Do not assert bot.inventory.selectedItem:
+    // raw adapter clicks do not run Mineflayer's local cursor prediction.
+    const placement = live.adapter.session.click({ slot: 36 })
+    live.adapter.sendNow(placement)
     await settle(live)
-    expect(live.adapter.session.state.cursor).toBeNull()
-    expect(live.adapter.session.state.slots[9]?.count).toBe(64)
     if (live.adapter.session.profile.features.stateId) {
-      expect(live.bot.inventory.slots[9]?.count).toBe(64)
+      expect(live.adapter.session.state.cursor).toBeNull()
+      expect(live.bot.inventory.slots[36]?.count).toBe(64)
     }
+    expect(live.adapter.session.state.slots[36]?.count).toBe(64)
   })
 
   it('recovers from a deliberately stale state id', async () => {
