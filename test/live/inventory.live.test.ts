@@ -47,8 +47,11 @@ async function settle(live: LiveBot): Promise<void> {
       live.adapter.session.click({ slot: 0 }).mutations(builtinMutations.setStateId(0)),
     )
     await waitFor(() => live.adapter.session.pending.length === 0, 'forced resync to settle')
+    await expectInSync(live)
   }
-  await expectInSync(live)
+  // Pre-state-ID versions have no equivalent forced full resync. Legacy runs
+  // still require the server's transaction reply above; do not compare against
+  // Mineflayer's bypassed prediction model as though it were a server oracle.
 }
 
 describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
@@ -63,12 +66,19 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
   })
 
   beforeEach(async () => {
-    // `/clear` does not reliably clear the carried cursor stack, and the local
-    // session can already be stale about that stack. Always send an outside
-    // drop: it is a no-op for an empty server cursor and clears a hidden one.
-    live.adapter.sendNow(live.adapter.session.dropCursor({ amount: 'stack' }))
+    // First take an authoritative snapshot. If a cursor stack is present,
+    // place it into an empty inventory slot: unlike a cursor-only outside drop,
+    // that slot change always produces observable server evidence in safe mode.
     await settle(live)
-    await waitFor(() => live.adapter.session.state.cursor === null, 'cursor cleared')
+    if (live.adapter.session.state.cursor !== null) {
+      const emptySlot = live.adapter.session.state.slots.findIndex(
+        (item, slot) => slot >= 9 && slot <= 44 && item === null,
+      )
+      if (emptySlot < 0) throw new Error('no empty player-inventory slot for cursor cleanup')
+      live.adapter.sendNow(live.adapter.session.click({ slot: emptySlot }))
+      await settle(live)
+      await waitFor(() => live.adapter.session.state.cursor === null, 'cursor cleared')
+    }
 
     // Drop tests and cursor cleanup leave entities that a later bot can pick
     // up. Remove them on both sides of /clear before taking the fixture snapshot.
@@ -93,7 +103,9 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     await settle(live)
     expect(live.adapter.session.state.cursor).toBeNull()
     expect(live.adapter.session.state.slots[36]?.count).toBe(64)
-    expect(live.bot.inventory.slots[36]?.count).toBe(64)
+    if (live.adapter.session.profile.features.stateId) {
+      expect(live.bot.inventory.slots[36]?.count).toBe(64)
+    }
   })
 
   it('shift-clicks a stack from the hotbar into the main inventory', async () => {
@@ -136,7 +148,9 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     await settle(live)
     for (const slot of [9, 10, 11, 12]) {
       expect(live.adapter.session.state.slots[slot]?.count).toBe(16)
-      expect(live.bot.inventory.slots[slot]?.count).toBe(16)
+      if (live.adapter.session.profile.features.stateId) {
+        expect(live.bot.inventory.slots[slot]?.count).toBe(16)
+      }
     }
   })
 
@@ -174,7 +188,9 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     await settle(live)
     expect(live.adapter.session.state.cursor).toBeNull()
     expect(live.adapter.session.state.slots[9]?.count).toBe(64)
-    expect(live.bot.inventory.slots[9]?.count).toBe(64)
+    if (live.adapter.session.profile.features.stateId) {
+      expect(live.bot.inventory.slots[9]?.count).toBe(64)
+    }
   })
 
   it('recovers from a deliberately stale state id', async () => {

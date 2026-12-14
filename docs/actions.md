@@ -23,7 +23,8 @@ interface ActionPlan {
 **optimistic settlement**: vanilla may send no packet when the supplied `changedSlots` and cursor
 already match, so waiting for an echo would deadlock valid clicks such as shift-click. Legacy
 transaction clicks and server-authoritative/safe clicks remain pending until their confirmation or
-correction arrives. Server packets remain authoritative in every mode.
+correction arrives, except for known no-ops, which settle immediately. Server packets remain
+authoritative in every mode.
 
 `rollback()` removes a pending action and rebuilds state from the server snapshot plus the remaining
 pending actions; an optimistically settled modern action has no pending record to roll back.

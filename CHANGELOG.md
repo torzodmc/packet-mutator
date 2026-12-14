@@ -13,7 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   suite/1 intents are `safe` and their expected patch is empty.
 - Exact modern clicks commit optimistically instead of hanging when vanilla sends no confirmation
   for a correct prediction. Raw predicted clicks can also settle on matching changed slots without
-  requiring a cursor echo that vanilla does not send.
+  requiring a cursor echo that vanilla does not send. Known hashed-safe no-ops settle immediately.
 - The live matrix uses the test bot's offline UUID, Java 25 for 26.1, cursor-safe test isolation,
   and an authoritative resync oracle for actions that produce no immediate server packet.
 

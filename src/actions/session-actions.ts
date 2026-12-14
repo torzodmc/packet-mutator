@@ -8,7 +8,7 @@ import type {
   DragMouse,
   DragStep,
 } from '../menu/types.js'
-import { diffSnapshots } from '../state/patch.js'
+import { diffSnapshots, patchIsEmpty } from '../state/patch.js'
 import type { Session } from '../state/session.js'
 import type { StatePatch } from '../state/types.js'
 import { cloneValue } from '../util/clone.js'
@@ -116,8 +116,13 @@ function buildClickPlan(
     profile.features.hashedClick &&
     session.componentHasher === undefined
   const exact = prediction.prediction === 'exact' && !hashedSafe
-  const expected: StatePatch = exact ? diffSnapshots(before, prediction.after) : {}
+  const predictedDiff = diffSnapshots(before, prediction.after)
+  const expected: StatePatch = exact ? predictedDiff : {}
   const planPrediction: 'exact' | 'server' = exact ? 'exact' : 'server'
+  // A hashed-safe no-op is known from the semantic simulation and produces no
+  // server packet. Do not leave it pending merely because the wire encoding is
+  // server-authoritative for real changes.
+  const emptyHashedSafe = hashedSafe && patchIsEmpty(predictedDiff)
 
   const warnings: ActionWarning[] = [...warningsFrom(prediction)]
   const intents: PacketIntent[] = steps.map((step, index) => {
@@ -170,7 +175,9 @@ function buildClickPlan(
     // changedSlots/cursorItem it may send no confirmation packet at all.
     // Legacy transactions and server-authoritative clicks still need pending
     // confirmation. Later server corrections remain authoritative either way.
-    requiresConfirmation: !exact || profile.features.confirmation === 'transaction',
+    requiresConfirmation: emptyHashedSafe
+      ? false
+      : !exact || profile.features.confirmation === 'transaction',
     prediction: planPrediction,
     warnings: dedupeWarnings(warnings),
     ...(lastLegacyId === undefined ? {} : { legacyActionId: lastLegacyId }),

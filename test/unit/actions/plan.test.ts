@@ -190,6 +190,16 @@ describe('semantic click plans', () => {
     expect(plan.commit().confirmation).toBe('update')
   })
 
+  it('settles a hashed-safe no-op without waiting for a packet', () => {
+    const session = sessionFor('1.21.5', { entries: { 36: stone(2) } })
+    const plan = session.dropCursor({ amount: 'stack' })
+    expect(plan.prediction).toBe('server')
+    expect(plan.expected).toEqual({})
+    expect(plan.requiresConfirmation).toBe(false)
+    expect(plan.commit().status).toBe('settled')
+    expect(session.pending).toEqual([])
+  })
+
   it('encodes hashed slots and stays exact when a component hasher is configured', () => {
     const session = sessionFor('1.21.5', {
       entries: { 36: stone(2) },
