@@ -27,7 +27,10 @@ jobs:
           - { version: '1.21.4', image: 'itzg/minecraft-server:java21', nightly: true }
           - { version: '1.21.8', image: 'itzg/minecraft-server:java21' }
           - { version: '1.21.11', image: 'itzg/minecraft-server:java21', nightly: true }
-          - { version: '26.1', image: 'itzg/minecraft-server:java25', nightly: true }
+          # Experimental Tier B evidence. The offhand swap still fails on 26.1;
+          # keep the test visible without making it a Tier A release gate.
+          - { version: '26.1', image: 'itzg/minecraft-server:java25', nightly: true, experimental: true }
+    continue-on-error: ${{ matrix.experimental == true }}
     services:
       mc:
         image: ${{ matrix.image }}

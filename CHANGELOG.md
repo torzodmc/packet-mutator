@@ -15,7 +15,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for a correct prediction. Raw predicted clicks can also settle on matching changed slots without
   requiring a cursor echo that vanilla does not send. Known hashed-safe no-ops settle immediately.
 - The live matrix uses the test bot's offline UUID, Java 25 for 26.1, cursor-safe test isolation,
-  and an authoritative resync oracle for actions that produce no immediate server packet.
+  and an authoritative resync oracle for actions that produce no immediate server packet. The 26.1
+  job is explicitly experimental and non-blocking until its offhand-swap layout is proven.
 
 ## [0.1.1] - 2026-12-13
 

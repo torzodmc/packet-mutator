@@ -120,6 +120,7 @@ describe('createProfile', () => {
 
   it('reports support tiers', () => {
     expect(supportTier('1.20.4')).toBe('A')
+    expect(supportTier('26.1')).toBe('B')
     expect(supportTier('1.21.10')).toBe('B')
     expect(supportTier('not-a-version')).toBe('C')
   })

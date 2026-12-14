@@ -12,11 +12,10 @@ export const TIER_A_VERSIONS = [
   '1.21.4',
   '1.21.8',
   '1.21.11',
-  '26.1',
 ] as const
 
 /** Fast pull-request live-test subset. */
-export const PR_CI_VERSIONS = ['1.8.8', '1.12.2', '1.16.5', '1.20.4', '1.21.8', '26.1'] as const
+export const PR_CI_VERSIONS = ['1.8.8', '1.12.2', '1.16.5', '1.20.4', '1.21.8'] as const
 
 export type SupportTier = 'A' | 'B' | 'C'
 

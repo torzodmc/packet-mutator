@@ -39,8 +39,9 @@ with CRC32C component hashes.
 | **B** | Codec, state tracker, and predictor unit-tested on every release |
 | **C** | Best effort; not advertised |
 
-Tier A includes 1.8.8, 1.12.2, 1.16.5, 1.17, 1.17.1, 1.20.4, 1.20.6, 1.21.4, 1.21.8, 1.21.11,
-and 26.1. Tier B covers all releases exposed by `minecraft-data` from 1.8 through 26.3.
+Tier A includes 1.8.8, 1.12.2, 1.16.5, 1.17, 1.17.1, 1.20.4, 1.20.6, 1.21.4, 1.21.8, and
+1.21.11. Tier B covers all releases exposed by `minecraft-data` from 1.8 through 26.3. `26.1` is an
+experimental, non-blocking live target while its offhand-swap layout remains unproven.
 
 ### Hashed components on 1.21.5+
 
