@@ -82,9 +82,9 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
 
     // Drop tests and cursor cleanup leave entities that a later bot can pick
     // up. Remove them on both sides of /clear before taking the fixture snapshot.
-    live.bot.chat('/kill @e[type=item]')
+    live.bot.chat(`/kill @e[type=${MC_VERSION === '1.8.8' ? 'Item' : 'item'}]`)
     await clearInventory(live.bot)
-    live.bot.chat('/kill @e[type=item]')
+    live.bot.chat(`/kill @e[type=${MC_VERSION === '1.8.8' ? 'Item' : 'item'}]`)
     await new Promise((resolve) => setTimeout(resolve, 100))
     syncFromBot(live)
   }, 30_000)
@@ -128,6 +128,13 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     live.adapter.sendNow(live.adapter.session.swapWithOffhand(9))
     await settle(live)
     expect(live.adapter.session.state.slots[45]?.count).toBe(64)
+
+    // Return the stack from the offhand before the next fixture. Older
+    // `/clear` implementations and client models do not reliably reset it.
+    live.adapter.sendNow(live.adapter.session.swapWithOffhand(9))
+    await settle(live)
+    expect(live.adapter.session.state.slots[9]?.count).toBe(64)
+    expect(live.adapter.session.state.slots[45]).toBeNull()
   })
 
   it('drops one item from a stack', async () => {

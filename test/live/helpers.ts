@@ -55,7 +55,7 @@ export async function waitFor(condition: () => boolean, description: string, tim
 }
 
 export async function give(bot: Bot, item: string, count: number): Promise<void> {
-  bot.chat(`/give @s ${item} ${count}`)
+  bot.chat(`/give @p ${item} ${count}`)
   await waitFor(
     () => bot.inventory.items().some((stack) => stack.name === item && stack.count >= count),
     `/${'give'} ${item}`,
