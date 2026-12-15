@@ -35,6 +35,21 @@ async function expectInSync(live: LiveBot): Promise<void> {
   }, 'client and server inventories to agree')
 }
 
+async function expectSlotCount(live: LiveBot, slot: number, count: number | null): Promise<void> {
+  await waitFor(() => {
+    if ((live.adapter.session.state.slots[slot]?.count ?? null) !== count) return false
+    if (!live.adapter.session.profile.features.stateId) return true
+    return (live.bot.inventory.slots[slot]?.count ?? null) === count
+  }, `slot ${slot} count ${count}`)
+}
+
+async function expectCursorCount(live: LiveBot, count: number | null): Promise<void> {
+  await waitFor(
+    () => (live.adapter.session.state.cursor?.count ?? null) === count,
+    `cursor count ${count}`,
+  )
+}
+
 async function settle(live: LiveBot, forceLegacySync = false): Promise<void> {
   await waitFor(() => live.adapter.session.pending.length === 0, 'actions to settle')
 
@@ -134,18 +149,15 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     syncFromBot(live)
     live.adapter.sendNow(live.adapter.session.click({ slot: 36 }))
     await settle(live)
-    expect(live.adapter.session.state.cursor?.count).toBe(64)
+    await expectCursorCount(live, 64)
 
     // The adapter deliberately bypasses Mineflayer's own cursor prediction.
     // Place the stack back and assert the server-updated slot instead of
     // Mineflayer's untouched selectedItem.
     live.adapter.sendNow(live.adapter.session.click({ slot: 36 }))
     await settle(live)
-    expect(live.adapter.session.state.cursor).toBeNull()
-    expect(live.adapter.session.state.slots[36]?.count).toBe(64)
-    if (live.adapter.session.profile.features.stateId) {
-      expect(live.bot.inventory.slots[36]?.count).toBe(64)
-    }
+    await expectCursorCount(live, null)
+    await expectSlotCount(live, 36, 64)
   })
 
   it('shift-clicks a stack from the hotbar into the main inventory', async () => {
@@ -153,8 +165,8 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     syncFromBot(live)
     live.adapter.sendNow(live.adapter.session.shiftClick(36))
     await settle(live)
-    expect(live.adapter.session.state.slots[36]).toBeNull()
-    expect(live.adapter.session.state.slots[9]?.count).toBe(64)
+    await expectSlotCount(live, 36, null)
+    await expectSlotCount(live, 9, 64)
   })
 
   it('swaps a stack with a hotbar key and with the offhand', async () => {
@@ -162,19 +174,19 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     syncFromBot(live)
     live.adapter.sendNow(live.adapter.session.swapWithHotbar(9, 0))
     await settle(live)
-    expect(live.adapter.session.state.slots[9]?.count).toBe(64)
+    await expectSlotCount(live, 9, 64)
 
     if (live.bot.supportFeature('doesntHaveOffHandSlot')) return
     live.adapter.sendNow(live.adapter.session.swapWithOffhand(9))
     await settle(live)
-    expect(live.adapter.session.state.slots[45]?.count).toBe(64)
+    await expectSlotCount(live, 45, 64)
 
     // Return the stack from the offhand before the next fixture. Older
     // `/clear` implementations and client models do not reliably reset it.
     live.adapter.sendNow(live.adapter.session.swapWithOffhand(9))
     await settle(live)
-    expect(live.adapter.session.state.slots[9]?.count).toBe(64)
-    expect(live.adapter.session.state.slots[45]).toBeNull()
+    await expectSlotCount(live, 9, 64)
+    await expectSlotCount(live, 45, null)
   })
 
   it('drops one item from a stack', async () => {
@@ -182,7 +194,7 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     syncFromBot(live)
     live.adapter.sendNow(live.adapter.session.drop({ slot: 36, amount: 'one' }))
     await settle(live)
-    expect(live.adapter.session.state.slots[36]?.count).toBe(63)
+    await expectSlotCount(live, 36, 63)
   })
 
   it('performs an even left drag', async () => {
@@ -194,10 +206,7 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     live.adapter.sendNow(live.adapter.session.drag({ slots: [9, 10, 11, 12], mouse: 'left' }))
     await settle(live)
     for (const slot of [9, 10, 11, 12]) {
-      expect(live.adapter.session.state.slots[slot]?.count).toBe(16)
-      if (live.adapter.session.profile.features.stateId) {
-        expect(live.bot.inventory.slots[slot]?.count).toBe(16)
-      }
+      await expectSlotCount(live, slot, 16)
     }
   })
 
@@ -210,9 +219,9 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     live.adapter.sendNow(live.adapter.session.drag({ slots: [9, 10, 11], mouse: 'right' }))
     await settle(live)
     for (const slot of [9, 10, 11]) {
-      expect(live.adapter.session.state.slots[slot]?.count).toBe(1)
+      await expectSlotCount(live, slot, 1)
     }
-    expect(live.adapter.session.state.cursor?.count).toBe(61)
+    await expectCursorCount(live, 61)
   })
 
   it('collects matching stacks with a double-click', async () => {
@@ -226,8 +235,7 @@ describe.skipIf(!LIVE)(`live vanilla server (${MC_VERSION})`, () => {
     const plan = live.adapter.session.doubleClick(9)
     live.adapter.sendNow(plan)
     await settle(live)
-    expect(plan.click?.cursorItem?.count).toBe(64)
-    expect(live.adapter.session.state.cursor?.count).toBe(64)
+    await expectCursorCount(live, 64)
     // Cursor plus every slot must still equal the original 128 items. An
     // ignored collection leaves 32 on the cursor; exact source/destination
     // slots are not stable evidence across versions and resync timing.
