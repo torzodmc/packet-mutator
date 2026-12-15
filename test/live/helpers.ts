@@ -55,10 +55,18 @@ export async function waitFor(condition: () => boolean, description: string, tim
 }
 
 export async function give(bot: Bot, item: string, count: number): Promise<void> {
+  const before = bot.inventory
+    .items()
+    .filter((stack) => stack.name === item)
+    .reduce((total, stack) => total + stack.count, 0)
   bot.chat(`/give @p ${item} ${count}`)
   await waitFor(
-    () => bot.inventory.items().some((stack) => stack.name === item && stack.count >= count),
-    `/${'give'} ${item}`,
+    () =>
+      bot.inventory
+        .items()
+        .filter((stack) => stack.name === item)
+        .reduce((total, stack) => total + stack.count, 0) >= before + count,
+    `/${'give'} ${item} ${count}`,
   )
 }
 
