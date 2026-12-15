@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm pack --dry-run
       - name: Coverage
         if: matrix.node == 24
         run: npm run coverage
